@@ -1694,7 +1694,7 @@ function setVal(key, cur, tgt, unit, over) {
 /* ===== Android-App: Tageswerte an die Startbildschirm-Widgets schicken ===== */
 let elWidgetTimer = null;
 function elWidgetPush(T) {
-  if (!EL_APP) return;
+  if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return;
   clearTimeout(elWidgetTimer);
   elWidgetTimer = setTimeout(() => {
     try {
