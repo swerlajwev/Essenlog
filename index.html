@@ -303,12 +303,12 @@
     <div class="frame col">
       <span class="eyebrow" id="valuesTitle">TAGESWERTE</span>
       <div class="vlist">
-      <div class="vrow"><div class="vh"><span>Eiweiß</span><b id="v-prot">0 / 0</b></div><div class="bar"><i id="b-prot" style="background:var(--green);"></i></div></div>
       <div class="vrow"><div class="vh"><span>Fett</span><b id="v-fat">0 / 0</b></div><div class="bar"><i id="b-fat" style="background:var(--amber);"></i></div></div>
-      <div class="vrow"><div class="vh"><span>Kohlenhydrate</span><b id="v-carb">0 / 0</b></div><div class="bar"><i id="b-carb" style="background:var(--sky);"></i></div></div>
-      <div class="vrow"><div class="vh"><span>Ballaststoffe</span><b id="v-fib">0 / 0</b></div><div class="bar"><i id="b-fib" style="background:var(--green);"></i></div></div>
-      <div class="vrow"><div class="vh"><span>Zucker (max)</span><b id="v-sugar">0 / 0</b></div><div class="bar"><i id="b-sugar" style="background:var(--violet);"></i></div></div>
       <div class="vrow"><div class="vh"><span>Ges. Fettsäuren (max)</span><b id="v-sat">0 / 0</b></div><div class="bar"><i id="b-sat" style="background:var(--pink);"></i></div></div>
+      <div class="vrow"><div class="vh"><span>Kohlenhydrate</span><b id="v-carb">0 / 0</b></div><div class="bar"><i id="b-carb" style="background:var(--sky);"></i></div></div>
+      <div class="vrow"><div class="vh"><span>Zucker (max)</span><b id="v-sugar">0 / 0</b></div><div class="bar"><i id="b-sugar" style="background:var(--violet);"></i></div></div>
+      <div class="vrow"><div class="vh"><span>Ballaststoffe</span><b id="v-fib">0 / 0</b></div><div class="bar"><i id="b-fib" style="background:var(--green);"></i></div></div>
+      <div class="vrow"><div class="vh"><span>Eiweiß</span><b id="v-prot">0 / 0</b></div><div class="bar"><i id="b-prot" style="background:var(--green);"></i></div></div>
       <div class="vrow"><div class="vh"><span>Salz (max)</span><b id="v-salt">0 / 0</b></div><div class="bar"><i id="b-salt" style="background:var(--muted);"></i></div></div>
       </div>
       <div class="note">Fett- und KH-Ziel sind Richtwerte (30 % der Kalorien aus Fett, der Rest KH). Netto-KH <span id="netLbl">heute</span>: <b id="netCarbs">0 g</b></div>
@@ -559,6 +559,15 @@
         </select>
       </div>
       <div class="chips" id="portionChips"></div>
+      <details id="myPortionBox" style="margin-bottom:12px;background:var(--track);padding:8px;">
+        <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">+ EIGENE PORTION</summary>
+        <div id="myPortionList"></div>
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <div class="input-group" style="flex:2;margin:0;"><label>NAME</label><input type="text" id="myPortionName" placeholder="z.B. große Tasse" maxlength="30"></div>
+          <div class="input-group" style="flex:1;margin:0;"><label id="myPortionUnit">ML</label><input type="text" inputmode="decimal" id="myPortionAmt" placeholder="500"></div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:8px;" onclick="addMyPortion()">SPEICHERN</button>
+      </details>
       <div style="display:flex;gap:10px;">
         <div class="input-group" style="flex:1;"><label>ANZAHL STÜCK</label><input type="text" inputmode="decimal" id="pcCount" placeholder="z.B. 5" oninput="pieceCountChanged()"></div>
         <div class="input-group" style="flex:1;"><label>GEWICHT / STÜCK (G)</label><input type="text" inputmode="decimal" id="pcWeight" placeholder="z.B. 50" oninput="pieceWeightChanged()"></div>
@@ -775,7 +784,7 @@ const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 const P = 'essenlog_';
-const DATA_KEYS = ['custom_foods', 'recipes', 'profile', 'weights', 'stepslog', 'pieces'];
+const DATA_KEYS = ['custom_foods', 'recipes', 'profile', 'weights', 'stepslog', 'pieces', 'my_portions'];
 const MEAL_RE = /^essenlog_meals_(\d{4}-\d{2}-\d{2})$/;
 const $m = id => document.getElementById(id);
 const escM = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1130,7 +1139,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const dstr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const num = s => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
 function jget(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
-const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|recipes|profile|weights|stepslog|pieces)$/;
+const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|recipes|profile|weights|stepslog|pieces|my_portions)$/;
 function markDirty(key) {
   if (!SYNC_KEY_RE.test(key)) return;
   try {
@@ -1187,29 +1196,29 @@ const NUT = [
   {k:'vitD', label:'Vit D', unit:'µg', grp:'vit', ul:100, all:20},
   {k:'vitE', label:'Vit E', unit:'mg', grp:'vit', m:[15,15,14,13], w:[12,12,12,11]},
   {k:'vitK', label:'Vit K', unit:'µg', grp:'vit', m:[70,70,70,80], w:[60,60,60,65]},
+  {k:'vitC', label:'Vit C', unit:'mg', grp:'vit', m:[105,110,110,110], w:[90,95,95,95]},
   {k:'vitB1', label:'Vit B1', unit:'mg', grp:'vit', m:[1.4,1.3,1.2,1.1], w:[1.2,1.0,1.0,1.0]},
   {k:'vitB2', label:'Vit B2', unit:'mg', grp:'vit', m:[1.6,1.4,1.4,1.3], w:[1.3,1.2,1.2,1.2]},
   {k:'vitB3', label:'Niacin (B3)', unit:'mg', grp:'vit', m:[18,16,15,14], w:[14,13,13,12]},
-  {k:'vitB5', label:'Pantothensäure (B5)', unit:'mg', grp:'vit', all:6},
   {k:'vitB6', label:'Vit B6', unit:'mg', grp:'vit', m:[1.6,1.6,1.6,1.6], w:[1.4,1.4,1.4,1.4]},
-  {k:'vitB7', label:'Biotin (B7)', unit:'µg', grp:'vit', all:40},
   {k:'folat', label:'Folat (B9)', unit:'µg', grp:'vit', all:300},
   {k:'vitB12', label:'Vit B12', unit:'µg', grp:'vit', all:4},
-  {k:'vitC', label:'Vit C', unit:'mg', grp:'vit', m:[105,110,110,110], w:[90,95,95,95]},
-  {k:'calcium', label:'Calcium', unit:'mg', grp:'min', all:[1200,1000,1000,1000]},
-  {k:'magnesium', label:'Magnesium', unit:'mg', grp:'min', m:[400,400,350,350], w:[350,310,300,300]},
+  {k:'vitB7', label:'Biotin (B7)', unit:'µg', grp:'vit', all:40},
+  {k:'vitB5', label:'Pantothensäure (B5)', unit:'mg', grp:'vit', all:6},
   {k:'kalium', label:'Kalium', unit:'mg', grp:'min', all:4000},
-  {k:'natrium', label:'Natrium', unit:'mg', grp:'min', all:1500},
   {k:'chlorid', label:'Chlorid', unit:'mg', grp:'min', all:2300},
+  {k:'calcium', label:'Calcium', unit:'mg', grp:'min', all:[1200,1000,1000,1000]},
   {k:'phosphor', label:'Phosphor', unit:'mg', grp:'min', all:[1250,700,700,700]},
+  {k:'magnesium', label:'Magnesium', unit:'mg', grp:'min', m:[400,400,350,350], w:[350,310,300,300]},
   {k:'eisen', label:'Eisen', unit:'mg', grp:'min', ul:45, m:[12,11,11,11], w:[15,15,15,10]},
   {k:'zink', label:'Zink', unit:'mg', grp:'min', ul:25, m:[14,11,11,11], w:[11,7,7,7]},
-  {k:'jod', label:'Jod', unit:'µg', grp:'min', ul:600, all:[200,200,200,180]},
   {k:'kupfer', label:'Kupfer', unit:'µg', grp:'min', all:1250},
   {k:'mangan', label:'Mangan', unit:'µg', grp:'min', all:3000},
   {k:'fluorid', label:'Fluorid', unit:'µg', grp:'min', m:[3800,3800,3800,3800], w:[2900,2900,2900,2900]},
   {k:'chrom', label:'Chrom', unit:'µg', grp:'min', all:60},
   {k:'molybdän', label:'Molybdän', unit:'µg', grp:'min', all:75},
+  {k:'jod', label:'Jod', unit:'µg', grp:'min', ul:600, all:[200,200,200,180]},
+  {k:'natrium', label:'Natrium', unit:'mg', grp:'min', all:1500},
   {k:'omega3', label:'Omega-3', unit:'g', grp:'oth', all:1.5},
   {k:'epa', label:'EPA', unit:'g', grp:'oth', all:0.125},
   {k:'dha', label:'DHA', unit:'g', grp:'oth', all:0.125}
@@ -1272,6 +1281,7 @@ let recentIds = jget('essenlog_recent', []);
 let barcodeHistory = jget('essenlog_barcode_history', []);
 let recipes = jget('essenlog_recipes', []);
 let pieces = jget('essenlog_pieces', {});
+let myPortions = jget('essenlog_my_portions', {});
 let dietFilters = jget('essenlog_diet', { vegan: false, vegetarian: false, glutenfree: false, lactosefree: false, nutfree: false });
 let blsSet = new Set(), blsData = [], foodMap = new Map(), extraFoods = [], extraByCode = new Map();
 let histDays = 7;
@@ -2131,9 +2141,8 @@ function damerauLevenshtein(a, b) {
 }
 
 const DRINK_RE = /^(vollmilch|milch|buttermilch|kefir|kuhmilch|hafermilch|sojamilch|mandelmilch|haferdrink)(\s|,|\(|$)|(saft|limonade|cola|bier|wein|sekt|schorle|smoothie|kaffee|espresso|tee|kakao|getränk|drink|bowle|likör|schnaps|wodka|whisky|sportgetränk|mineralwasser|wasser|eistee|kombucha)(?![a-zäöüß])|(^|[^a-zäöüß])(mate|latte|energy)(?![a-zäöüß])/i;
-const NOT_DRINK_RE = /(eigenem|eigenen)\s+saft|aufguss|thunfisch|sardine|makrele|hering/i;
+const NOT_DRINK_RE = /schwein|maoam|(eigenem|eigenen)\s+saft|aufguss|thunfisch|sardine|makrele|hering/i;
 const DRINK_KEYWORDS = { test: n => DRINK_RE.test(n) && !NOT_DRINK_RE.test(n) };
-const DRINK_PORTIONS = [['1 Shot (20 ml)', 20], ['330 ml', 330], ['500 ml', 500]];
 
 const DIET_BLOCKLIST = {
   vegan: /fleisch|hähnchen|huhn|rind|schwein|kalb|lamm|fisch|forelle|thunfisch|garnele|krabbe|käse|milch|joghurt|quark|butter|sahne|hühnerei|\bei\b|honig|gelatine|wurst|schinken|speck|salami|skyr|kefir|molke/i,
@@ -2294,45 +2303,119 @@ $('searchResults').addEventListener('click', e => {
   }
 });
 
+/* Erste passende Regel gewinnt. Gewichte sind Richtwerte. */
+const TL = ['1 TL (5 g)', 5], EL = ['1 EL (15 g)', 15];
+const MEAL_SIZES = [['kleine Portion (200 g)', 200], ['normale Portion (300 g)', 300], ['große Portion (450 g)', 450]];
+const SIDE_SIZES = [['kleine Portion (100 g)', 100], ['normale Portion (180 g)', 180], ['große Portion (250 g)', 250]];
+const MEAT_SIZES = [['kleine Portion (100 g)', 100], ['normale Portion (150 g)', 150], ['große Portion (220 g)', 220]];
 const PORTIONS = [
-  [/^hühnerei(,| roh| gekocht|$)/i, [['1 Ei (M)', 50], ['1 Ei (L)', 60], ['1 Eiweiß', 33], ['1 Eigelb', 20]]],
-  [/brötchen|semmel/i, [['1 Semmel', 50], ['1 halbe', 25]]],
-  [/(brot|toast)\b|brot$|toastbrot/i, [['1 Scheibe', 45], ['1 Scheibe dünn', 30], ['1 Scheibe dick', 60]]],
+  [/ashwagandha|kapsel/i, [['2 Kapseln (1,18 g)', 1.18]]],
+  [/zimtschnecke|biscoff-schnecke/i, [['1 Stück (klein)', 60], ['1 Stück', 100], ['1 Stück (groß)', 165]]],
+  [/döner|bolognese|chili con|omelett/i, MEAL_SIZES],
+  [/carbonara/i, [EL, ['100 g', 100], ['150 g', 150]]],
+  [/honigente|schweins|schweine|schwein.*(spieß|braten)/i, MEAT_SIZES],
+  [/thunfisch(?!.*pizza)(?!.*\(geschätzt)|tonno/i, [['halbe Dose (60 g)', 60], ['1 Dose (120 g)', 120]]],
+  [/maoam/i, [['1 Stück (10 g)', 10], ['Handvoll (30 g)', 30]]],
+  [/stangerl/i, [['1 Stück (25 g)', 25]]],
+  [/camembert/i, [['1 Stück (80 g)', 80], ['1 Packung (200 g)', 200]]],
+  [/crunchy cream/i, [['1 TL (7 g)', 7], ['1 EL (15 g)', 15]]],
+  [/pre.?workout|kreatin/i, [['1 TL (5 g)', 5], ['100 g', 100]]],
+  [/whey|protein(pulver| isolate)|isoclear|eiwei(ß|ss)pulver/i, [['1 Messlöffel (30 g)', 30], TL, EL]],
+  [/suchard|kakaopulver|trinkkakao|nesquik|benco|kaba/i, [['1 TL (5 g)', 5], ['1 EL (10 g)', 10]]],
+  [/^(joghurt|skyr|speisequark|quark|topfen)|protein.?(natur)?joghurt|skyr|magertopfen|sauerrahm/i, [TL, EL, ['150 g', 150], ['250 g', 250], ['500 g', 500]]],
+  [/trinkschokolade|schokolade \(tafel/i, [['1 Tafel (22 g)', 22]]],
+  [/(?:^|\s)(milch|vollmilch|buttermilch|kefir|kuhmilch|hafermilch|sojamilch|mandelmilch)(\s|\(|,|$)|kakao(getränk)?$|(protein|high protein).*drink/i, [['Schuss (30 ml)', 30], ['Glas (250 ml)', 250], ['große Tasse (350 ml)', 350]]],
+  [/schnaps|wodka|whisky|likör|rum\b|gin\b|tequila|shot/i, [['1 Shot (20 ml)', 20], ['doppelter (40 ml)', 40]]],
+  [/espresso/i, [['1 Espresso (30 ml)', 30], ['doppelter (60 ml)', 60]]],
+  [/kaffee|(^|\s)tee(\s|\(|,|$)|latte/i, [['Tasse (150 ml)', 150], ['Häferl (300 ml)', 300]]],
+  [/frosting|aufstrich|creme(?!.*kuchen)|crème|erdnussbutter|erdnussmus|nutella|marmelade|marile|konfitüre|honig|sirup|zucker$|ketchup|senf|mayo|(soße|sosse|sauce)(\s|\(|$)|soyasauce|sojasauce|(öl|oel)(\s|\(|$)/i, [['1 TL (7 g)', 7], ['1 EL (15 g)', 15]]],
+  [/saat|samen|leinsamen|chia|sesam|sonnenblumenkern|kürbiskern/i, [['1 TL (4 g)', 4], ['1 EL (12 g)', 12]]],
+  [/^butter\b/i, [['1 TL (5 g)', 5], ['1 Portion (10 g)', 10]]],
+  [/saft(\s|\(|$)|limonade|\blimo\b|eistee|cola|bier|wein|sekt|schorle|smoothie|getränk|drink|wasser(\s|\(|$)|kombucha|energy/i, [['Glas (250 ml)', 250], ['330 ml', 330], ['500 ml', 500]]],
+  [/^(hühner)?ei(er)?(\s|\(|,|$)/i, [['1 Ei (M)', 50], ['1 Ei (L)', 60]]],
+  [/zimtschnecke|biscoff-schnecke|kipferl|krapfen|bananenbrot|lebkuchen/i, [['1 Stück (klein)', 60], ['1 Stück', 100], ['1 Stück (groß)', 165]]],
+  [/wrap|tortilla(?!.*chips)/i, [['1 Wrap (62 g)', 62]]],
+  [/panini|brötchen|semmel/i, [['1 halbe', 35], ['1 Stück', 70]]],
+  [/(brot|toast)\b|brot$|toastbrot/i, [['1 Scheibe dünn', 30], ['1 Scheibe', 45], ['1 Scheibe dick', 60]]],
+  [/pizza(?!käse)/i, [['1 Stück (100 g)', 100], ['halbe Pizza (200 g)', 200], ['ganze Pizza (400 g)', 400]]],
+  [/maki|sushi/i, [['1 Stück (35 g)', 35], ['8 Stück (280 g)', 280]]],
+  [/dumpling|gyoza|wareniki|syrniki/i, [['1 Stück (25 g)', 25], ['6 Stück (150 g)', 150], ['10 Stück (250 g)', 250]]],
+  [/bolognese|chili con|döner|omelett|carbonara|auflauf|eintopf/i, MEAL_SIZES],
+  [/suppe/i, [['Teller (250 g)', 250], ['große Schüssel (400 g)', 400]]],
+  [/reis(\s|\(|,|$)|nudel|spaghetti|teigwaren|udon|kartoffel|knödel|sprossen/i, SIDE_SIZES],
   [/^(banane)/i, [['1 Banane', 120], ['1 Banane groß', 150]]],
-  [/^(apfel|birne|orange|nektarine|pfirsich) roh/i, [['1 Stück', 150], ['1 Stück klein', 100]]],
-  [/^(tomate|gurke) roh/i, [['1 Stück', 100], ['1 Scheibe', 15]]],
+  [/gurke/i, [['1 Scheibe (10 g)', 10], ['halbe Gurke (200 g)', 200]]],
+  [/^(apfel|birne|orange|nektarine|pfirsich)( roh|$)/i, [['1 Stück klein', 100], ['1 Stück', 150]]],
+  [/^(tomate)( roh|$)/i, [['1 Scheibe', 15], ['1 Stück', 100]]],
   [/^(möhre|karotte)/i, [['1 Stück', 70]]],
-  [/^kartoffel/i, [['1 Kartoffel', 80], ['1 kleine', 50]]],
   [/^zwiebel/i, [['1 Zwiebel', 60]]],
-  [/^(milch|vollmilch|buttermilch|kefir|kuhmilch)/i, [['1 Glas (200 ml)', 200], ['1 Tasse (150 ml)', 150], ['1 EL', 15]]],
-  [/^(joghurt|skyr|speisequark|quark)/i, [['1 Becher (150 g)', 150], ['1 EL', 25], ['1 TL', 8]]],
-  [/^(?!leberkäse)(.*)(schinken|wurst|salami|aufschnitt|speck|mortadella)/i, [['1 Scheibe', 20], ['1 Scheibe dünn', 10]]],
-  [/käse/i, [['1 Scheibe', 25], ['1 EL gerieben', 10]]],
-  [/^haferflocken|^hafer flocken/i, [['1 Portion (40 g)', 40], ['1 EL', 10], ['1 TL', 4]]],
-  [/^(reis|teigwaren|vollkornteigwaren|eierteigwaren).*roh/i, [['1 Portion roh (80 g)', 80], ['1 EL', 15]]],
-  [/müsli|muesli|cornflakes/i, [['1 Portion (50 g)', 50], ['1 EL', 10]]],
-  [/(öl|oel)$/i, [['1 EL', 10], ['1 TL', 5], ['1 Tropfen', 0.05]]],
-  [/^butter /i, [['1 Portion', 10], ['1 TL', 5]]],
-  [/^(honig|blütenhonig|sirup|zucker)/i, [['1 EL', 20], ['1 TL', 7]]],
-  [/^(erdnussbutter|nussmus|nutella|marmelade|konfitüre)/i, [['1 EL', 15], ['1 TL', 5]]],
-  [/nuss|mandel|walnuss|cashew|haselnuss|erdnuss|pistazie/i, [['1 EL', 12]]],
-  [/saat|samen|leinsamen|chia|sesam|sonnenblumenkern|kürbiskern/i, [['1 EL', 12], ['1 TL', 4]]],
-  [/espresso/i, [['1 Espresso (30 ml)', 30], ['1 doppelter (60 ml)', 60]]],
-  [/kaffee/i, [['1 Tasse (150 ml)', 150], ['1 Becher (200 ml)', 200]]],
-  [/tee/i, [['1 Tasse (200 ml)', 200], ['1 Becher (300 ml)', 300]]],
-  [/(salz|pfeffer|zimt|paprika|curry|oregano|thymian|basilikum|kurkuma|kreuzkümmel|muskat)/i, [['1 TL', 2], ['1 Prise', 0.5]]]
+  [/würstel|würstchen|debr[ei](z|czin)/i, [['1 Stück (50 g)', 50], ['1 Paar (100 g)', 100]]],
+  [/thunfisch|tonno/i, [['halbe Dose (60 g)', 60], ['1 Dose (120 g)', 120]]],
+  [/mozz?arella/i, [['1 Scheibe (20 g)', 20], ['1 Kugel (125 g)', 125]]],
+  [/frischkäse/i, [TL, EL]],
+  [/(parmesan|grana|hartkäse)/i, [['1 EL gerieben (10 g)', 10], ['1 Scheibe (10 g)', 10]]],
+  [/käse|cheddar|amsterdam|gouda|stangerl/i, [['1 Scheibe (25 g)', 25], ['1 Handvoll gerieben (30 g)', 30]]],
+  [/hähnchen|hühn|chicken|steak|schweins|schweine|ente\b|rind|schnitzel/i, MEAT_SIZES],
+  [/^(?!leberkäse)(.*)(schinken|wurst|salami|aufschnitt|speck|mortadella)/i, [['1 Scheibe dünn (10 g)', 10], ['1 Scheibe (20 g)', 20]]],
+  [/müsli|muesli|cornflakes/i, [EL, ['1 Portion (50 g)', 50]]],
+  [/haferflocken|hafer flocken/i, [TL, ['1 EL (10 g)', 10], ['1 Portion (40 g)', 40]]],
+  [/gumm|drachenzungen|maoam|caramel|karamell|bonbon|keks|kugel|praline/i, [['1 Stück (10 g)', 10], ['Handvoll (30 g)', 30]]],
+  [/sticks|chips|flips/i, [['Handvoll (30 g)', 30], ['100 g', 100]]],
+  [/nuss|mandel|cashew|pistazie/i, [EL, ['Handvoll (30 g)', 30]]],
+  [/salz|pfeffer|zimt|paprikapulver|curry|oregano|thymian|basilikum|kurkuma|muskat/i, [['1 Prise', 0.5], ['1 TL (2 g)', 2]]]
 ];
 
 function portionsFor(name) {
-  if (DRINK_KEYWORDS.test(name)) return DRINK_PORTIONS;
   const r = PORTIONS.find(p => p[0].test(name));
-  if (r) {
-    const merged = [...r[1]];
-    if (!merged.some(p => /EL/i.test(p[0]))) merged.push(['1 EL (~15 g)', 15]);
-    if (!merged.some(p => /TL/i.test(p[0]))) merged.push(['1 TL (~5 g)', 5]);
-    return merged;
-  }
-  return [['100 g', 100], ['1 EL (~15 g)', 15], ['1 TL (~5 g)', 5]];
+  if (r) return r[1];
+  if (DRINK_KEYWORDS.test(name)) return [['Glas (250 ml)', 250], ['330 ml', 330], ['500 ml', 500]];
+  return [['100 g', 100], TL, EL];
+}
+
+/* ===== Eigene Portionen: Getränke gelten für alle Getränke, sonst pro Lebensmittel ===== */
+function myPortionList(food) {
+  return (DRINK_KEYWORDS.test(food.name) ? myPortions.drink : (myPortions.food || {})[food.id]) || [];
+}
+function setMyPortionList(food, list) {
+  if (DRINK_KEYWORDS.test(food.name)) myPortions.drink = list;
+  else { myPortions.food = myPortions.food || {}; myPortions.food[food.id] = list; }
+  jset('essenlog_my_portions', myPortions);
+}
+function renderPortionChips(food) {
+  const own = myPortionList(food), unit = unitOf(food.name);
+  const std = food.supp ? [[food.portionLabel, food.servingGrams]] : (food.isRecipe && food.servingGrams)
+    ? [['1 Portion (' + Math.round(food.servingGrams) + ' g)', Math.round(food.servingGrams)], ['100 g', 100]]
+    : portionsFor(food.name);
+  const ps = own.map(p => [`${p[0]} (${fmt(p[1])} ${unit})`, p[1]]).concat(std.filter(p => !own.some(o => p[0] === o[0] || p[0].startsWith(o[0] + ' ('))));
+  chipN = 0; chipLast = null;
+  $('portionChips').innerHTML = ps.map((p, i) => `<button class="chip" data-i="${i}">${esc(p[0])}</button>`).join('');
+  $('portionChips').onclick = e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const i = +b.dataset.i;
+    chipN = (chipLast === i) ? chipN + 1 : 1; chipLast = i;
+    sheetCtx.chipText = ps[i][0];
+    $('amtInput').value = Math.round(ps[i][1] * chipN * 100) / 100;
+    syncPieceCount();
+    updatePreview(chipN > 1 ? `${chipN} × ${ps[i][0]}` : '');
+  };
+  $('myPortionUnit').textContent = unit === 'ml' ? 'ML' : 'GRAMM';
+  $('myPortionList').innerHTML = own.map((p, i) => `<div class="meal-item"><div class="txt"><div class="name">${esc(p[0])}</div><div class="macros">${fmt(p[1])} ${unit}</div></div><button onclick="removeMyPortion(${i})" aria-label="Löschen">&times;</button></div>`).join('');
+}
+function addMyPortion() {
+  if (!sheetCtx) return;
+  const name = $('myPortionName').value.trim(), amt = num($('myPortionAmt').value);
+  if (!name || !(amt > 0) || amt > 5000) { showDialog('Hinweis', 'Bitte einen Namen und eine Menge zwischen 1 und 5000 eingeben.', [{ text: 'OK', primary: true }]); return; }
+  const food = sheetCtx.food;
+  setMyPortionList(food, myPortionList(food).filter(p => p[0] !== name).concat([[name, amt]]));
+  $('myPortionName').value = ''; $('myPortionAmt').value = '';
+  renderPortionChips(food);
+  showToast(`„${name}" gespeichert`);
+}
+function removeMyPortion(i) {
+  if (!sheetCtx) return;
+  const food = sheetCtx.food;
+  setMyPortionList(food, myPortionList(food).filter((p, j) => j !== i));
+  renderPortionChips(food);
 }
 
 function openAmount(food, editIndex = null, callback = null) {
@@ -2360,20 +2443,9 @@ function openAmount(food, editIndex = null, callback = null) {
     catSel.parentElement.style.display = 'none';
   }
 
-  chipN = 0; chipLast = null;
-  const ps = food.supp ? [[food.portionLabel, food.servingGrams]] : (food.isRecipe && food.servingGrams)
-    ? [['1 Portion (' + Math.round(food.servingGrams) + ' g)', Math.round(food.servingGrams)], ['100 g', 100]]
-    : portionsFor(food.name);
-  $('portionChips').innerHTML = ps.map((p, i) => `<button class="chip" data-i="${i}">${esc(p[0])}</button>`).join('');
-  $('portionChips').onclick = e => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    const i = +b.dataset.i;
-    chipN = (chipLast === i) ? chipN + 1 : 1; chipLast = i;
-    sheetCtx.chipText = ps[i][0];
-    $('amtInput').value = Math.round(ps[i][1] * chipN * 100) / 100;
-    syncPieceCount();
-    updatePreview(chipN > 1 ? `${chipN} × ${ps[i][0]}` : '');
-  };
+  $('myPortionBox').open = false;
+  $('myPortionName').value = ''; $('myPortionAmt').value = '';
+  renderPortionChips(food);
   $('amtInput').value = g;
   const pe = pieces[food.id] || {};
   const pw = pe.g || food.pieceG || '';
@@ -2427,7 +2499,7 @@ function pieceWeightChanged() {
   updatePreview();
 }
 function foodSalt(f) { return f.salt != null ? f.salt : (f.natrium != null ? f.natrium * 2.54 / 1000 : null); }
-const PREV_ROWS = [['kcal', 'Kalorien', 'kcal', 0], ['prot', 'Eiweiß', 'g', 0], ['fat', 'Fett', 'g', 0], ['satfat', 'davon ges. Fett', 'g', 1], ['carb', 'Kohlenhydrate', 'g', 0], ['sugar', 'davon Zucker', 'g', 1], ['fib', 'Ballaststoffe', 'g', 0], ['salt', 'Salz', 'g', 0]];
+const PREV_ROWS = [['kcal', 'Energie', 'kcal', 0], ['fat', 'Fett', 'g', 0], ['satfat', 'davon ges. Fettsäuren', 'g', 1], ['carb', 'Kohlenhydrate', 'g', 0], ['sugar', 'davon Zucker', 'g', 1], ['fib', 'Ballaststoffe', 'g', 0], ['prot', 'Eiweiß', 'g', 0], ['salt', 'Salz', 'g', 0]];
 function nutriWarnings(f) {
   const w = [], P = f.prot, F = f.fat, C = f.carb;
   const miss = [['kcal', 'Kalorien'], ['prot', 'Eiweiß'], ['fat', 'Fett'], ['carb', 'Kohlenhydrate']].filter(([k]) => f[k] == null).map(x => x[1]);
@@ -2655,7 +2727,7 @@ function renderWeekRecap() {
   const avg = k => per.reduce((a, d) => a + d.t[k], 0) / n;
   const row = (l, v, tg, u) => `<div class="vrow" style="display:flex;justify-content:space-between;padding:4px 0;"><span>${l}</span><b>Ø ${fmt(v)} ${u}</b><span class="note">Ziel ${fmt(tg)}</span></div>`;
   h += `<div class="frame col"><span class="eyebrow">Ø PRO TAG (${n} ${n === 1 ? 'Tag' : 'Tage'} mit Einträgen)</span>` +
-    row('Kalorien', avg('kcal'), T.cal, 'kcal') + row('Protein', avg('prot'), T.prot, 'g') + row('Kohlenhydrate', avg('carb'), T.carbT, 'g') + row('Fett', avg('fat'), T.fatT, 'g') + '</div>';
+    row('Kalorien', avg('kcal'), T.cal, 'kcal') + row('Fett', avg('fat'), T.fatT, 'g') + row('Kohlenhydrate', avg('carb'), T.carbT, 'g') + row('Protein', avg('prot'), T.prot, 'g') + '</div>';
   // Top 5
   const foods = {};
   wk.all.forEach(m => {
@@ -2786,8 +2858,8 @@ function dayDetailHtml(ds, meals) {
   /* Kalorien, Eiweiß, Schritte und Training stehen schon oben in der Tageszeile */
   let h = '<div class="col day-detail" style="gap:4px;padding:8px 0;border-bottom:1px dashed var(--track);margin-bottom:6px;">';
   h += '<span class="eyebrow">WEITERE TAGESWERTE</span>';
-  h += bar('Fett', t.fat, T.fatT, 'g', 'var(--amber)', 1.15) + bar('Kohlenhydrate', t.carb, T.carbT, 'g', 'var(--sky)', 1.15) + bar('Ballaststoffe', t.fib, T.fiber, 'g', 'var(--green)');
-  h += bar('Zucker', t.sugar, T.sugarMax, 'g', 'var(--violet)', 1) + bar('Ges. Fett', t.satfat, T.satMax, 'g', 'var(--pink)', 1) + bar('Salz', t.salt, T.saltMax, 'g', 'var(--muted)', 1);
+  h += bar('Fett', t.fat, T.fatT, 'g', 'var(--amber)', 1.15) + bar('Ges. Fett', t.satfat, T.satMax, 'g', 'var(--pink)', 1) + bar('Kohlenhydrate', t.carb, T.carbT, 'g', 'var(--sky)', 1.15);
+  h += bar('Zucker', t.sugar, T.sugarMax, 'g', 'var(--violet)', 1) + bar('Ballaststoffe', t.fib, T.fiber, 'g', 'var(--green)') + bar('Salz', t.salt, T.saltMax, 'g', 'var(--muted)', 1);
   h += kv('Netto-KH', fmt(Math.max(0, t.carb - t.fib)) + ' g');
   h += '<div class="note">Zucker, gesättigte Fette und Salz sind Obergrenzen.</div>';
   h += '<span class="eyebrow" style="margin-top:6px;">BEDARF</span>';
@@ -2877,7 +2949,7 @@ function renderRecipes() {
     return `<div class="recipe-card">
       <div class="title">${esc(r.name)}</div>
       <div class="meta">${r.servings} Portionen · ${r.ingredients.length} Zutaten · Gesamt ${Math.round(tot.totalGrams)} g</div>
-      <div class="note"><b>Pro Portion (${Math.round(servG)} g):</b> ${Math.round(servK)} kcal · ${servP.toFixed(1)} g P · ${servF.toFixed(1)} g F · ${servC.toFixed(1)} g KH</div>
+      <div class="note"><b>Pro Portion (${Math.round(servG)} g):</b> ${Math.round(servK)} kcal · ${servF.toFixed(1)} g F · ${servC.toFixed(1)} g KH · ${servP.toFixed(1)} g P</div>
       <div class="actions">
         <button class="btn btn-outline" onclick="logRecipe('${r.id}')">LOGGEN</button>
         <button class="btn btn-outline" onclick="openRecipeModal('${r.id}')">BEARBEITEN</button>
@@ -3029,7 +3101,7 @@ function renderBackupInfo() {
   el.textContent = (days.length ? `${days.length} Tage mit Einträgen (${bkFmtD(days[0])} bis ${bkFmtD(days[days.length - 1])}), ${meals} Mahlzeiten` : 'Noch keine Mahlzeiten')
     + `, ${prod} eigene Produkte, ${rec} Rezepte. Speicher: ca. ${Math.max(1, Math.round(bytes / 1024))} KB von ca. 5000 KB.`;
 }
-const BK_MAP = { customFoods: 'essenlog_custom_foods', recipes: 'essenlog_recipes', pieces: 'essenlog_pieces', profile: 'essenlog_profile', diet: 'essenlog_diet',
+const BK_MAP = { customFoods: 'essenlog_custom_foods', recipes: 'essenlog_recipes', pieces: 'essenlog_pieces', myPortions: 'essenlog_my_portions', profile: 'essenlog_profile', diet: 'essenlog_diet',
   weights: 'essenlog_weights', stepsLog: 'essenlog_stepslog', steps: 'essenlog_steps', lastGrams: 'essenlog_lastgrams',
   recent: 'essenlog_recent', barcodeHistory: 'essenlog_barcode_history', theme: 'essenlog_theme' };
 const bkCount = (meals) => { let d = 0, m = 0; Object.values(meals).forEach(a => { if (Array.isArray(a) && a.length) { d++; m += a.length; } }); return { d, m }; };
@@ -3115,10 +3187,10 @@ ${todayMeals.length === 0 ? '<p><i>Keine Einträge.</i></p>' : ''}
 <table>
   <tr><th>Nährstoff</th><th class="right">Erreicht</th><th class="right">Ziel</th></tr>
   <tr><td>Kalorien</td><td class="right">${Math.round(t.kcal)} kcal</td><td class="right">${T.cal} kcal</td></tr>
-  <tr><td>Protein</td><td class="right">${Math.round(t.prot)} g</td><td class="right">${T.prot} g</td></tr>
   <tr><td>Fett</td><td class="right">${Math.round(t.fat)} g</td><td class="right">–</td></tr>
   <tr><td>Kohlenhydrate</td><td class="right">${Math.round(t.carb)} g</td><td class="right">–</td></tr>
   <tr><td>Ballaststoffe</td><td class="right">${Math.round(t.fib)} g</td><td class="right">${T.fiber} g</td></tr>
+  <tr><td>Protein</td><td class="right">${Math.round(t.prot)} g</td><td class="right">${T.prot} g</td></tr>
   <tr><td>Salz</td><td class="right">${(t.salt).toFixed(1)} g</td><td class="right">${T.saltMax} g</td></tr>
 </table>
 <h2>Mikronährstoffe</h2>
