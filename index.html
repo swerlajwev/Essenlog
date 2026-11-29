@@ -1691,6 +1691,26 @@ function setVal(key, cur, tgt, unit, over) {
   val.classList.toggle('over', !!over);
 }
 
+/* ===== Android-App: Tageswerte an die Startbildschirm-Widgets schicken ===== */
+let elWidgetTimer = null;
+function elWidgetPush(T) {
+  if (!EL_APP) return;
+  clearTimeout(elWidgetTimer);
+  elWidgetTimer = setTimeout(() => {
+    try {
+      const t = dayTotals(todayMeals), r = v => Math.round(v * 10) / 10, week = [];
+      for (let i = 6; i >= 0; i--) {
+        const ds = addD(today, -i), st = Number(stepsLog[ds]) || 0;
+        const Td = i === 0 ? T : getTargets(st > 0 ? st : null, ds);
+        week.push({ d: ds, k: Math.round(dayTotals(mealsOf(ds)).kcal), c: Td.cal });
+      }
+      const data = { date: today, kcal: Math.round(t.kcal), cal: T.cal, prot: r(t.prot), protT: T.prot, fat: r(t.fat), fatT: T.fatT,
+        carb: r(t.carb), carbT: T.carbT, fib: r(t.fib), fibT: T.fiber, week };
+      window.Capacitor.nativePromise('ElWidget', 'update', { data: JSON.stringify(data) }).catch(() => {});
+    } catch (e) {}
+  }, 400);
+}
+
 function calcAll() {
   const sc = todaySteps(), T = getTargets(sc);
   updateStepBtn();
@@ -1739,6 +1759,7 @@ function calcAll() {
   setVal('sat', t.satfat, Tv.satMax, 'g', t.satfat > Tv.satMax);
   setVal('salt', t.salt, Tv.saltMax, 'g', t.salt > Tv.saltMax);
   $('netCarbs').textContent = fmt(Math.max(0, t.carb - t.fib)) + ' g';
+  elWidgetPush(T);
 
   const progEl = $('prognosis');
   if (progEl) {
