@@ -239,6 +239,7 @@
   .nwarn{background:var(--pink);color:#fff;font-size:12px;padding:8px 10px;margin:8px 0;line-height:1.4;}
   .nok{background:var(--lime);color:#000;font-size:12px;padding:6px 10px;margin:8px 0;}
 
+  [data-theme="dark"] input.rng { background: var(--track) !important; }
   [data-theme="dark"] { --bg:#0a0a0a; --ink:#fafafa; --muted:#a1a1aa; --line:#3f3f46; --track:#27272a; --lime-tint:#1a2e05; --card:#18181b; color-scheme:dark; }
   [data-theme="dark"] body { background:var(--bg); color:var(--ink); }
   [data-theme="dark"] .frame,
@@ -1506,7 +1507,7 @@ function renderPlanner(T) {
   if (tds.max != g.dMax) tds.max = g.dMax;
   if (Number(tds.value) !== d) tds.value = d;
   const pc = b => Math.max(0, Math.min(100, (b - g.dMin) / (g.dMax - g.dMin) * 100)).toFixed(1);
-  tds.style.background = `linear-gradient(to right,#a1a1aa 0 ${pc(g.b1)}%,var(--red) ${pc(g.b1)}% ${pc(g.b2)}%,var(--amber) ${pc(g.b2)}% ${pc(g.b3)}%,var(--green) ${pc(g.b3)}% 100%)`;
+  tds.style.setProperty('background', `linear-gradient(to right,#a1a1aa 0 ${pc(g.b1)}%,var(--red) ${pc(g.b1)}% ${pc(g.b2)}%,var(--amber) ${pc(g.b2)}% ${pc(g.b3)}%,var(--green) ${pc(g.b3)}% 100%)`, 'important');
   $('planLegend').innerHTML = (G.dir < 0 ? '<span><i style="background:#a1a1aa"></i>nicht möglich</span>' : '')
     + `<span><i style="background:var(--red)"></i>${G.labels[0]}</span><span><i style="background:var(--amber)"></i>${G.labels[1]}</span><span><i style="background:var(--green)"></i>${G.labels[2]}</span>`;
   $('tdVal').textContent = fmtDateLong(addDays(d));
