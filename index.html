@@ -3037,6 +3037,13 @@ function exportData() {
   const obj = { app: 'essenlog', appVersion: 2, exportedAt: new Date().toISOString(), meals: {} };
   bkDays().forEach(d => obj.meals[d] = jget('essenlog_meals_' + d, []));
   Object.entries(BK_MAP).forEach(([f, k]) => { const v = jget(k, undefined); if (v !== undefined) obj[f] = v; });
+  const cap = window.Capacitor;
+  if (cap && cap.isNativePlatform && cap.isNativePlatform()) {
+    cap.nativePromise('FileSaver', 'save', { name: `essenlog-backup-${today}.json`, data: JSON.stringify(obj, null, 2), mime: 'application/json' })
+      .then(() => showToast('IN DOWNLOADS GESPEICHERT'))
+      .catch(e => showDialog('Backup', 'Speichern hat nicht geklappt' + (e && e.message ? ' (' + e.message + ')' : '') + '. Bitte die neueste App-Version installieren.', [{ text: 'OK', primary: true }]));
+    return;
+  }
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `essenlog-backup-${today}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
