@@ -402,6 +402,7 @@
       <div class="note hidden" id="tlScanInfo"></div>
       <button class="btn btn-outline btn-sm" onclick="logWeight()" style="width:100%;">HEUTE WIEGEN</button>
       <div class="note">Speichert das Gewicht von heute für die Kurve im Verlauf.</div>
+      <div class="note" id="wInfo"></div>
     </div>
 
     <h2 class="sect">Ziele</h2>
@@ -409,8 +410,8 @@
       <div class="input-group" style="margin-bottom:0;"><label>Dein Ziel</label>
         <select id="pGoal" onchange="saveProfile()">
           <option value="halten">Gewicht halten</option><option value="abnehmen">Abnehmen</option>
+          <option value="definieren">Definieren (Fett weg, Muskeln halten)</option>
           <option value="aufbauen">Muskelaufbau</option><option value="zunehmen">Zunehmen</option>
-          <option value="gesund">Maximal gesund</option>
         </select>
       </div>
       <div class="input-group" style="margin-bottom:0;"><label>Schritte tracken</label>
@@ -425,7 +426,7 @@
           <div id="dateBlock" class="hidden">
             <div class="plan-val"><span>ZIELDATUM</span><b id="tdVal">–</b></div>
             <input type="range" class="rng" id="tdSlider" step="1" oninput="tdSlide(false)" onchange="tdSlide(true)">
-            <div class="legend"><span><i style="background:#a1a1aa"></i>nicht möglich</span><span><i style="background:var(--red)"></i>ungesund</span><span><i style="background:var(--amber)"></i>aggressiv</span><span><i style="background:var(--green)"></i>gesund</span></div>
+            <div class="legend" id="planLegend"></div>
             <div class="note" id="planInfo" style="margin-top:6px;"></div>
           </div>
           <button class="btn btn-outline btn-sm" id="planClear" onclick="clearPlan()" style="width:100%;margin-top:8px;">ZIEL LÖSCHEN</button>
@@ -438,6 +439,10 @@
         <div class="stat"><span class="eyebrow">EIWEISSZIEL</span><b id="calcTargetProt">0 g</b></div>
       </div>
       <div class="note" id="goalWarn" style="margin-top:8px;"></div>
+      <div class="input-group" style="margin:8px 0 0;"><label>Automatische Anpassung</label>
+        <select id="pAutoAdapt" onchange="saveProfile()"><option value="1">An</option><option value="0">Aus</option></select>
+        <div class="note" id="adaptInfo"></div>
+      </div>
       <div class="note hidden" id="tlTargetInfo"></div>
       <details class="fold" id="ovDetails">
         <summary>Ziele selbst festlegen (optional)</summary>
@@ -1272,6 +1277,7 @@ function refValue(x) {
 
 /* ================= State ================= */
 let profile = Object.assign({ weight: 70, fat: 0, height: 175, age: 25, gender: 'm', goal: 'halten', calOv: null, protOv: null, protPerKg: null, targetWeight: null, targetDate: null, trackSteps: false, muscle: null, tlTrain: true }, jget('essenlog_profile', {}));
+if (profile.goal === 'gesund') profile.goal = 'halten';
 let steps = jget('essenlog_steps', { date: today, count: 0 });
 let stepsLog = jget('essenlog_stepslog', {});
 let weights = jget('essenlog_weights', {});
@@ -1365,37 +1371,132 @@ fetch('./supermarkt.json')
 
 /* ================= Berechnungen ================= */
 function addDays(d) { return new Date(Date.parse(today + 'T00:00:00Z') + d * 864e5).toISOString().slice(0, 10); }
+/* ===== Ziel-System: Planer für alle Ziele, 7-Tage-Gewicht, automatische Anpassung ===== */
+const GOALS = {
+  halten:     { dir: 0,  f: 1,    ppl: 2.0, ppw: 1.8 },
+  abnehmen:   { dir: -1, f: 0.85, ppl: 2.4, ppw: 2.0, zones: [1, 0.5], slow: 0.1, labels: ['ungesund', 'aggressiv', 'gesund'] },
+  definieren: { dir: -1, f: 0.88, ppl: 2.5, ppw: 2.2, zones: [0.75, 0.5], slow: 0.1, labels: ['Muskelverlust', 'schnell', 'Muskeln halten'] },
+  aufbauen:   { dir: 1,  f: 1.08, ppl: 2.2, ppw: 2.0, zones: [0.5, 0.25], slow: 0.05, labels: ['viel Fett', 'schnell', 'sauberer Aufbau'] },
+  zunehmen:   { dir: 1,  f: 1.15, ppl: 2.0, ppw: 1.8, zones: [1, 0.5], slow: 0.1, labels: ['viel Fett', 'schnell', 'gesund'] }
+};
+const goalKey = () => GOALS[profile.goal] ? profile.goal : 'halten';
+const goalCfg = () => GOALS[goalKey()];
+const GOAL_NAMES = { abnehmen: 'Abnehmen', definieren: 'Definieren', aufbauen: 'Muskelaufbau', zunehmen: 'Zunehmen', halten: 'Halten' };
+
+/* Gewicht: Schnitt der letzten 7 Tage aus "Heute wiegen", sonst Profilwert */
+function weightInfo() {
+  const from = addD(today, -6), list = Object.keys(weights).filter(d => d >= from && d <= today && Number(weights[d]) > 0);
+  if (list.length) {
+    const avg = list.reduce((s, d) => s + Number(weights[d]), 0) / list.length;
+    return { w: Math.round(avg * 10) / 10, n: list.length, avg: true };
+  }
+  return { w: Number(profile.weight) || 0, n: 0, avg: false };
+}
+function curWeight() { return weightInfo().w; }
+/* Fettanteil aus dem Profil (Körperfett in kg bezogen auf das Profilgewicht) */
+function fatFrac() {
+  const pw = Number(profile.weight) || 0, f = Number(profile.fat) || 0;
+  return pw > 0 && f > 0 && f < pw ? f / pw : 0;
+}
+
+/* Automatische Anpassung: echter Bedarf aus Essen + Gewichtsverlauf der letzten 21 Tage */
+let ADAPT = { ok: false, kcal: 0 };
+function computeAdapt() {
+  const res = { ok: false, kcal: 0, days: 0, wn: 0 };
+  const days = [];
+  for (let i = 21; i >= 1; i--) {
+    const ds = addD(today, -i), meals = loadMeals(ds);
+    if (!meals.length) continue;
+    const st = Number(stepsLog[ds]) || 0, T = getTargets(st > 0 ? st : null, ds, true);
+    const k = dayTotals(meals).kcal;
+    if (k < T.cal * 0.6) continue;           // unvollständig eingetragene Tage auslassen
+    days.push({ ds, k, tdee: T.tdee });
+  }
+  const from = addD(today, -21), to = addD(today, -1);
+  const pts = Object.keys(weights).filter(d => d >= from && d <= today && Number(weights[d]) > 0).sort()
+    .map(d => ({ x: daysUntil(d), y: Number(weights[d]) }));
+  res.days = days.length; res.wn = pts.length; res.span10 = pts.length > 1 && pts[pts.length - 1].x - pts[0].x >= 10;
+  if (days.length < 14 || pts.length < 4 || !res.span10) return res;
+  const mx = pts.reduce((s, p) => s + p.x, 0) / pts.length, my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  const slope = pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / pts.reduce((s, p) => s + (p.x - mx) ** 2, 0); // kg pro Tag
+  const intake = days.reduce((s, d) => s + d.k, 0) / days.length;
+  const model = days.reduce((s, d) => s + d.tdee, 0) / days.length;
+  const real = intake - slope * 7700;
+  res.ok = true; res.real = Math.round(real); res.model = Math.round(model); res.kgWeek = slope * 7;
+  res.kcal = Math.max(-400, Math.min(400, Math.round((real - model) / 10) * 10));
+  return res;
+}
+
+function getTargets(stepCount, ds, noAdapt) {
+  if (profile.trackSteps && !(stepCount > 0)) stepCount = 0;
+  const tlOn = tlTrainActive(), G = goalCfg(), gk = goalKey();
+  const factor = stepCount >= 10000 ? 1.65 : stepCount >= 7500 ? 1.55 : stepCount >= 5000 ? 1.45 : stepCount == null ? (tlOn ? 1.375 : 1.55) : 1.375;
+  const w = curWeight(), ff = fatFrac(), lbm = ff > 0 ? w * (1 - ff) : 0;
+  const bmr = lbm > 0
+    ? 370 + 21.6 * lbm
+    : (10 * w) + (6.25 * (Number(profile.height) || 0)) - (5 * (Number(profile.age) || 0)) + (profile.gender === 'w' ? -161 : 5);
+  const training = tlOn ? tlDay(ds || today) : null;
+  const adapt = (!noAdapt && profile.autoAdapt !== false && ADAPT.ok) ? ADAPT.kcal : 0;
+  const tdee = Math.round(bmr * factor) + (training ? training.kcal : 0) + adapt;
+  let cal, plan = null;
+  const tw = Number(profile.targetWeight), days = profile.targetDate ? daysUntil(profile.targetDate) : 0;
+  const okDir = G.dir < 0 ? (tw > 0 && w > tw) : G.dir > 0 ? (tw > 0 && tw > w) : false;
+  if (Number(profile.calOv) > 0) cal = Number(profile.calOv);
+  else if (okDir && days > 0) {
+    const diff = Math.abs(w - tw), needed = Math.round(diff * 7700 / days), floor = Math.round(bmr);
+    if (G.dir < 0) {
+      cal = Math.max(floor, tdee - needed);
+      const deficit = tdee - cal;
+      plan = { dir: -1, days, needed, deficit, capped: tdee - needed < floor, kgWeek: deficit * 7 / 7700, pctBw: deficit * 7 / 7700 / w * 100, floor };
+    } else {
+      cal = tdee + needed;
+      plan = { dir: 1, days, needed, deficit: -needed, capped: false, kgWeek: needed * 7 / 7700, pctBw: needed * 7 / 7700 / w * 100, floor };
+    }
+  } else cal = Math.round(tdee * G.f);
+  const ppk = Number(profile.protPerKg) > 0 ? Number(profile.protPerKg) : 0;
+  const prot = Number(profile.protOv) > 0 ? Number(profile.protOv)
+    : Math.round(ppk ? w * ppk : lbm > 0 ? lbm * G.ppl : w * G.ppw);
+  const fiber = 30, sugarMax = Math.round(cal * 0.10 / 4), satMax = Math.round(cal * 0.10 / 9), saltMax = 6;
+  const fatT = Math.round(cal * 0.30 / 9), carbT = Math.max(0, Math.round((cal - prot * 4 - fatT * 9) / 4));
+  return { factor, bmr, tdee, cal, prot, fiber, sugarMax, satMax, saltMax, fatT, carbT, plan, training, adapt, lbm, w, goal: gk };
+}
+
+/* Datums-Regler: Tage für die Zonen (schnell -> langsam) */
 function plannerGeo(T) {
-  const w = Number(profile.weight) || 0, tw = Number(profile.targetWeight) || 0;
-  if (!(w > tw) || !(tw > 0)) return null;
-  const diff = w - tw, floor = Math.round(T.bmr), room = Math.max(1, T.tdee - floor);
-  const dFloor = diff * 7700 / room, dOrange = diff * 7 / (0.01 * w), dGreen = diff * 7 / (0.005 * w);
-  const b1 = Math.max(7, Math.ceil(dFloor)), b2 = Math.max(b1, Math.ceil(dOrange)), b3 = Math.max(b2, Math.ceil(dGreen));
-  const dMin = 7, dMax = Math.min(1095, Math.max(Math.ceil(b3 * 1.25), b3 + 30, 60));
+  const G = goalCfg(), w = curWeight(), tw = Number(profile.targetWeight) || 0;
+  if (!G.dir || !(tw > 0) || (G.dir < 0 ? !(w > tw) : !(tw > w))) return null;
+  const diff = Math.abs(w - tw), dpw = p => Math.ceil(diff * 7 / (p / 100 * w));
+  const b1 = G.dir < 0 ? Math.max(7, Math.ceil(diff * 7700 / Math.max(1, T.tdee - Math.round(T.bmr)))) : 7;
+  const b2 = Math.max(b1, dpw(G.zones[0])), b3 = Math.max(b2, dpw(G.zones[1]));
+  const dMin = 7, dMax = Math.min(1095, Math.max(dpw(G.slow), b3 + 30, 60));
   return { diff, dMin, dMax, b1, b2, b3 };
 }
 function renderPlanner(T) {
   const box = $('goalPlanner');
   if (!box) return;
-  const on = profile.goal === 'abnehmen';
+  const G = goalCfg(), on = !!G.dir;
   box.classList.toggle('hidden', !on);
   if (!on) return;
-  const w = Number(profile.weight) || 0, h = (Number(profile.height) || 0) / 100;
-  const minW = h > 0 ? Math.ceil(18.5 * h * h) : Math.floor(w * 0.6), maxW = Math.ceil(w) - 1;
+  const w = curWeight(), h = (Number(profile.height) || 0) / 100;
+  let minW, maxW;
+  if (G.dir < 0) { minW = h > 0 ? Math.ceil(18.5 * h * h) : Math.floor(w * 0.6); maxW = Math.ceil(w) - 1; }
+  else { minW = Math.floor(w) + 1; maxW = Math.ceil(w * 1.25); }
   const msg = $('plannerMsg'), body = $('plannerBody');
   if (!(w > 0) || maxW < minW) {
     msg.textContent = 'Dein Gewicht liegt schon nahe am Untergewicht (BMI 18,5). Ein Abnehmziel ist hier nicht sinnvoll.';
     msg.classList.remove('hidden'); body.classList.add('hidden'); return;
   }
   msg.classList.add('hidden'); body.classList.remove('hidden');
-  const tws = $('twSlider'), tw = Number(profile.targetWeight) || 0;
+  const tws = $('twSlider');
+  let tw = Number(profile.targetWeight) || 0;
+  const twOk = tw > 0 && (G.dir < 0 ? tw < w : tw > w);
   if (tws.min != minW) tws.min = minW;
   if (tws.max != maxW) tws.max = maxW;
-  const tv = tw > 0 ? Math.min(maxW, Math.max(minW, Math.round(tw))) : maxW;
+  const tv = twOk ? Math.min(maxW, Math.max(minW, Math.round(tw))) : (G.dir < 0 ? maxW : minW);
   if (Number(tws.value) !== tv) tws.value = tv;
-  $('twVal').textContent = tw > 0 ? tw + ' kg' : 'ziehen';
+  $('twVal').textContent = twOk ? String(tw).replace('.', ',') + ' kg' : (tw > 0 ? 'neu ziehen' : 'ziehen');
   $('planClear').classList.toggle('hidden', !(tw > 0));
-  const g = plannerGeo(T), db = $('dateBlock');
+  const g = twOk ? plannerGeo(T) : null, db = $('dateBlock');
   if (!g) { db.classList.add('hidden'); return; }
   db.classList.remove('hidden');
   const tds = $('tdSlider');
@@ -1406,11 +1507,12 @@ function renderPlanner(T) {
   if (Number(tds.value) !== d) tds.value = d;
   const pc = b => Math.max(0, Math.min(100, (b - g.dMin) / (g.dMax - g.dMin) * 100)).toFixed(1);
   tds.style.background = `linear-gradient(to right,#a1a1aa 0 ${pc(g.b1)}%,var(--red) ${pc(g.b1)}% ${pc(g.b2)}%,var(--amber) ${pc(g.b2)}% ${pc(g.b3)}%,var(--green) ${pc(g.b3)}% 100%)`;
-  const ds = addDays(d);
-  $('tdVal').textContent = fmtDateLong(ds);
+  $('planLegend').innerHTML = (G.dir < 0 ? '<span><i style="background:#a1a1aa"></i>nicht möglich</span>' : '')
+    + `<span><i style="background:var(--red)"></i>${G.labels[0]}</span><span><i style="background:var(--amber)"></i>${G.labels[1]}</span><span><i style="background:var(--green)"></i>${G.labels[2]}</span>`;
+  $('tdVal').textContent = fmtDateLong(addDays(d));
   const p = T.plan;
   $('planInfo').innerHTML = p
-    ? `${d} Tage (ca. ${Math.round(d / 7)} Wochen): <b>${T.cal} kcal pro Tag</b>, ${Math.round(p.deficit)} kcal Defizit, ca. ${p.kgWeek.toFixed(2)} kg pro Woche.`
+    ? `${d} Tage (ca. ${Math.round(d / 7)} Wochen): <b>${T.cal} kcal pro Tag</b>, ${Math.abs(Math.round(p.deficit))} kcal ${p.dir < 0 ? 'Defizit' : 'Überschuss'}, ca. ${p.kgWeek.toFixed(2).replace('.', ',')} kg pro Woche.`
     : '';
 }
 function twSlide(commit) {
@@ -1431,44 +1533,47 @@ function commitPlan() { jset('essenlog_profile', profile); refresh(); }
 function daysUntil(ds) { return Math.round((Date.parse(ds + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5); }
 function fmtDateLong(ds) { return ds.slice(8) + '.' + ds.slice(5, 7) + '.' + ds.slice(0, 4); }
 function goalWarning(T) {
-  const p = T.plan;
-  if (!p) return '';
+  const p = T.plan, G = goalCfg();
+  if (!p || !G.zones) return '';
   const young = Number(profile.age) > 0 && Number(profile.age) < 18;
+  const kw = p.kgWeek.toFixed(2).replace('.', ',');
   let out = [];
   if (p.capped) {
-    const d = new Date(Date.parse(today + 'T00:00:00Z') + Math.ceil((Number(profile.weight) - Number(profile.targetWeight)) * 7700 / Math.max(1, T.tdee - p.floor)) * 864e5);
-    out.push(`Zieldatum nicht machbar: Das Kalorienziel bleibt auf Höhe des Grundumsatzes (${p.floor} kcal), darunter geht die App nicht. Realistisch ca. ${fmtDateLong(d.toISOString().slice(0, 10))}.`);
+    const d = addDays(Math.ceil(Math.abs(curWeight() - Number(profile.targetWeight)) * 7700 / Math.max(1, T.tdee - p.floor)));
+    out.push(`Zieldatum nicht machbar: Das Kalorienziel bleibt auf Höhe des Grundumsatzes (${p.floor} kcal), darunter geht die App nicht. Realistisch ca. ${fmtDateLong(d)}.`);
   }
-  if (p.pctBw > 1) out.push(`Achtung, sehr aggressiv (ca. ${p.kgWeek.toFixed(2)} kg pro Woche): Muskelverlust, Hunger und Müdigkeit sind wahrscheinlich. Eiweiß hoch halten und weiter trainieren.`);
-  else if (p.pctBw > 0.5) out.push(`Aggressives Defizit (ca. ${p.kgWeek.toFixed(2)} kg pro Woche): Das geht, aber Muskelverlust und Müdigkeit werden wahrscheinlicher.`);
-  if (out.length && young) out.push('Im Wachstum ist ein großes Defizit besonders heikel.');
+  if (p.dir < 0) {
+    if (p.pctBw > G.zones[0]) out.push(goalKey() === 'definieren'
+      ? `Zu schnell zum Definieren (ca. ${kw} kg pro Woche): Du verlierst wahrscheinlich Muskeln. Langsamer werden, damit die Muskeln bleiben.`
+      : `Achtung, sehr aggressiv (ca. ${kw} kg pro Woche): Muskelverlust, Hunger und Müdigkeit sind wahrscheinlich. Eiweiß hoch halten und weiter trainieren.`);
+    else if (p.pctBw > G.zones[1]) out.push(`Schnelles Tempo (ca. ${kw} kg pro Woche): Das geht, aber Muskelverlust und Müdigkeit werden wahrscheinlicher.`);
+    if (out.length && young) out.push('Im Wachstum ist ein großes Defizit besonders heikel.');
+  } else {
+    if (p.pctBw > G.zones[0]) out.push(`Sehr schnell (ca. ${kw} kg pro Woche): Ein großer Teil davon wird Fett, nicht Muskeln.`);
+    else if (p.pctBw > G.zones[1]) out.push(`Schnelles Tempo (ca. ${kw} kg pro Woche): Etwas mehr Fett kommt mit.`);
+  }
   return out.join(' ');
 }
-function getTargets(stepCount, ds) {
-  if (profile.trackSteps && !(stepCount > 0)) stepCount = 0;
-  const tlOn = tlTrainActive();
-  const factor = stepCount >= 10000 ? 1.65 : stepCount >= 7500 ? 1.55 : stepCount >= 5000 ? 1.45 : stepCount == null ? (tlOn ? 1.375 : 1.55) : 1.375;
-  const w = Number(profile.weight) || 0, f = Number(profile.fat) || 0, lbm = w - f;
-  const bmr = (f > 0 && lbm > 0)
-    ? 370 + 21.6 * lbm
-    : (10 * w) + (6.25 * (Number(profile.height) || 0)) - (5 * (Number(profile.age) || 0)) + (profile.gender === 'w' ? -161 : 5);
-  const training = tlOn ? tlDay(ds || today) : null;
-  const tdee = Math.round(bmr * factor) + (training ? training.kcal : 0);
-  const g = { halten: [1, 1.8], abnehmen: [0.85, 2.2], aufbauen: [1.10, 2.0], zunehmen: [1.15, 1.8], gesund: [1, 1.8] }[profile.goal] || [1, 1.8];
-  let cal, plan = null;
-  const tw = Number(profile.targetWeight), days = profile.targetDate ? daysUntil(profile.targetDate) : 0;
-  if (Number(profile.calOv) > 0) cal = Number(profile.calOv);
-  else if (profile.goal === 'abnehmen' && tw > 0 && w > tw && days > 0) {
-    const needed = Math.round((w - tw) * 7700 / days), floor = Math.round(bmr);
-    cal = Math.max(floor, tdee - needed);
-    const deficit = tdee - cal;
-    plan = { days, needed, deficit, capped: tdee - needed < floor, kgWeek: deficit * 7 / 7700, pctBw: deficit * 7 / 7700 / w * 100, pctTdee: deficit / tdee, floor };
-  } else cal = Math.round(tdee * g[0]);
-  const protPerKg = Number(profile.protPerKg) > 0 ? Number(profile.protPerKg) : g[1];
-  const prot = Number(profile.protOv) > 0 ? Number(profile.protOv) : Math.round(w * protPerKg);
-  const fiber = 30, sugarMax = Math.round(cal * 0.10 / 4), satMax = Math.round(cal * 0.10 / 9), saltMax = 6;
-  const fatT = Math.round(cal * 0.30 / 9), carbT = Math.max(0, Math.round((cal - prot * 4 - fatT * 9) / 4));
-  return { factor, bmr, tdee, cal, prot, fiber, sugarMax, satMax, saltMax, fatT, carbT, plan, training };
+function renderGoalExtras(T) {
+  const wi = weightInfo(), el = $('wInfo');
+  if (el) el.textContent = wi.avg
+    ? `Die App rechnet mit deinem 7-Tage-Schnitt: ${String(wi.w).replace('.', ',')} kg (${wi.n} ${wi.n === 1 ? 'Messung' : 'Messungen'}). Am besten jeden Tag in der Früh wiegen.`
+    : 'Keine Messung in den letzten 7 Tagen: Die App rechnet mit dem Gewicht oben. Tipp: täglich in der Früh mit HEUTE WIEGEN eintragen.';
+  const ai = $('adaptInfo');
+  if (!ai) return;
+  const A = ADAPT;
+  if (profile.autoAdapt === false) ai.textContent = 'Automatische Anpassung ist aus.';
+  else if (!A.ok) {
+    const miss = [];
+    if ((A.days || 0) < 14) miss.push(`${A.days || 0} von 14 Tagen vollständig eingetragen`);
+    if ((A.wn || 0) < 4 || !A.span10) miss.push(`${A.wn || 0} Gewichtsmessungen (nötig: mind. 4, verteilt über mind. 10 Tage)`);
+    ai.textContent = 'Startet automatisch, sobald genug Daten aus den letzten 3 Wochen da sind. Noch fehlt: ' + miss.join(', ') + '. Bis dahin rechnet die App mit der Schätzung.';
+  }
+  else {
+    const kw = (A.kgWeek >= 0 ? '+' : '') + A.kgWeek.toFixed(2).replace('.', ',');
+    ai.innerHTML = `Laut deinen Daten der letzten 3 Wochen (${A.days} Tage, ${A.wn} Messungen, Trend ${kw} kg/Woche) liegt dein echter Bedarf bei ca. <b>${A.real} kcal</b>, die Schätzung bei ${A.model} kcal. `
+      + (A.kcal === 0 ? 'Passt, keine Anpassung nötig.' : `Dein Ziel wird deshalb um <b>${A.kcal > 0 ? '+' : ''}${A.kcal} kcal</b> angepasst.`);
+  }
 }
 const todaySteps = () => {
   const s = (steps.date === today && Number(steps.count) > 0) ? Number(steps.count) : (Number(stepsLog[today]) || 0);
@@ -1519,7 +1624,7 @@ const TL_SET_MIN = 1, TL_REST_MIN = 3.5, TL_SWITCH_MIN = 1.5, TL_SET_MET = 6, TL
 function tlDay(ds) {
   const src = tlSource();
   if (!src) return null;
-  const w = Number(profile.weight) || 75;
+  const w = curWeight() || 75;
   let sets = 0, cardioMin = 0, kcal = 0, gymMin = 0, measured = true;
   const labels = [], cardioNames = [];
   src.sessions.forEach(s => {
@@ -1721,8 +1826,15 @@ function elWidgetPush(T) {
   }, 400);
 }
 
+let adaptKey = '';
+function refreshAdapt() {
+  const k = [today, JSON.stringify(weights), JSON.stringify(stepsLog), profile.weight, profile.fat, profile.height, profile.age, profile.gender, profile.trackSteps, profile.tlTrain].join('|');
+  if (k !== adaptKey) { adaptKey = k; try { ADAPT = computeAdapt(); } catch (e) { ADAPT = { ok: false, kcal: 0 }; } }
+}
 function calcAll() {
+  refreshAdapt();
   const sc = todaySteps(), T = getTargets(sc);
+  renderGoalExtras(T);
   updateStepBtn();
   $('calcBmr').textContent = Math.round(T.bmr) + ' kcal';
   $('calcTdee').textContent = T.tdee + ' kcal';
@@ -1733,18 +1845,26 @@ function calcAll() {
   if (gw) {
     const msg = goalWarning(T);
     gw.style.color = msg ? 'var(--red)' : 'var(--muted)';
-    gw.textContent = msg || (profile.goal === 'abnehmen' ? 'Zieh die Regler auf dein Zielgewicht und Zieldatum, dann berechnet die App das Kalorienziel.' : '');
+    gw.textContent = msg || (goalCfg().dir && !T.plan ? 'Zieh die Regler auf dein Zielgewicht und Zieldatum, dann berechnet die App das Kalorienziel.' : '');
   }
 
   syncToggles();
   const S = viewMode === 'week' ? 7 : 1, wk = S === 7 ? weekData(0) : null;
   const t = dayTotals(viewMeals());
-  const Tv = S === 1 ? T : Object.assign({}, T, { cal: T.cal * S, prot: T.prot * S, fatT: T.fatT * S, carbT: T.carbT * S, fiber: T.fiber * S, sugarMax: T.sugarMax * S, satMax: T.satMax * S, saltMax: T.saltMax * S });
+  let Tv = T;
+  if (S === 7) {
+    const K = ['cal', 'prot', 'fatT', 'carbT', 'fiber', 'sugarMax', 'satMax', 'saltMax'];
+    Tv = Object.assign({}, T); K.forEach(k => Tv[k] = 0);
+    wk.dates.forEach(ds => {
+      const st = Number(stepsLog[ds]) || 0, Td = ds === today ? T : ds > today ? T : getTargets(st > 0 ? st : null, ds);
+      K.forEach(k => Tv[k] += Td[k]);
+    });
+  }
   $('valuesTitle').textContent = S === 7 ? 'WOCHENWERTE' : 'TAGESWERTE';
   $('netLbl').textContent = S === 7 ? 'diese Woche' : 'heute';
   const wi = $('weekInfo');
   wi.classList.toggle('hidden', S !== 7);
-  if (wk) wi.textContent = `Woche ${fmtDateLong(wk.dates[0]).slice(0, 5)} bis ${fmtDateLong(wk.dates[6]).slice(0, 5)}: Limit = Tagesziel × 7 (${T.cal} kcal × 7).`;
+  if (wk) wi.textContent = `Woche ${fmtDateLong(wk.dates[0]).slice(0, 5)} bis ${fmtDateLong(wk.dates[6]).slice(0, 5)}: Limit = Summe der Tagesziele (jeder Tag mit seinen Schritten und seinem Training, kommende Tage wie heute).`;
   const calOver = t.kcal - Tv.cal;
   const calPct = Tv.cal > 0 ? Math.min(100, t.kcal / Tv.cal * 100) : 0;
   $('calCurrent').textContent = Math.round(t.kcal);
@@ -1773,20 +1893,20 @@ function calcAll() {
 
   const progEl = $('prognosis');
   if (progEl) {
-    const tw = Number(profile.targetWeight);
-    if (!tw || !profile.weight) progEl.textContent = 'Zielgewicht im Profil eintragen für eine Prognose.';
-    else if (Math.abs(tw - profile.weight) < 0.1) progEl.textContent = 'Zielgewicht erreicht.';
-    else {
-      const deficit = T.tdee - T.cal;
-      const diff = profile.weight - tw;
-      if (T.plan && !T.plan.capped) {
-        progEl.innerHTML = `<b>Abnehmen: ${diff.toFixed(1)} kg bis ${fmtDateLong(profile.targetDate)}</b><br>${T.plan.days} Tage: ${Math.round(deficit)} kcal Defizit/Tag (ca. ${T.plan.kgWeek.toFixed(2)} kg pro Woche).`;
-        const wm = goalWarning(T); if (wm) progEl.innerHTML += `<br><span style="color:var(--red)">${wm}</span>`;
-      }
-      else if (Math.abs(deficit) < 30) progEl.textContent = 'Bei dieser Kalorienzufuhr bleibt das Gewicht stabil.';
+    const tw = Number(profile.targetWeight), w = curWeight(), G = goalCfg();
+    const p = T.plan;
+    if (!G.dir) progEl.textContent = Math.abs(T.tdee - T.cal) < 30 ? 'Ziel: Gewicht halten. Bei deinem Kalorienziel bleibt das Gewicht stabil.' : 'Ziel: Gewicht halten.';
+    else if (!tw || !w) progEl.textContent = 'Zielgewicht im Profil eintragen für eine Prognose.';
+    else if (G.dir < 0 ? w <= tw : w >= tw) progEl.textContent = `Zielgewicht erreicht (${String(w).replace('.', ',')} kg im 7-Tage-Schnitt).`;
+    else if (p && !p.capped) {
+      progEl.innerHTML = `<b>${GOAL_NAMES[goalKey()]}: ${Math.abs(w - tw).toFixed(1).replace('.', ',')} kg bis ${fmtDateLong(profile.targetDate)}</b><br>${p.days} Tage: ${Math.abs(Math.round(p.deficit))} kcal ${p.dir < 0 ? 'Defizit' : 'Überschuss'}/Tag (ca. ${p.kgWeek.toFixed(2).replace('.', ',')} kg pro Woche).`;
+      const wm = goalWarning(T); if (wm) progEl.innerHTML += `<br><span style="color:var(--red)">${wm}</span>`;
+    } else {
+      const delta = T.tdee - T.cal, diff = w - tw;
+      if (Math.abs(delta) < 30 || Math.sign(delta) !== Math.sign(diff)) progEl.textContent = 'Bei diesem Kalorienziel erreichst du dein Zielgewicht nicht. Zieldatum im Profil setzen.';
       else {
-        const weeks = (Math.abs(diff) * 7700 / Math.abs(deficit)) / 7;
-        progEl.innerHTML = `<b>${diff > 0 ? 'Abnehmen' : 'Zunehmen'}: ${Math.abs(diff).toFixed(1)} kg</b><br>Ca. <b>${Math.round(weeks)} Wochen</b> bei ${Math.round(Math.abs(deficit))} kcal ${deficit > 0 ? 'Defizit' : 'Überschuss'}/Tag.` + (T.plan ? `<br><span style="color:var(--red)">${goalWarning(T)}</span>` : '');
+        const weeks = (Math.abs(diff) * 7700 / Math.abs(delta)) / 7;
+        progEl.innerHTML = `<b>${GOAL_NAMES[goalKey()]}: ${Math.abs(diff).toFixed(1).replace('.', ',')} kg</b><br>Ca. <b>${Math.round(weeks)} Wochen</b> bei ${Math.round(Math.abs(delta))} kcal ${delta > 0 ? 'Defizit' : 'Überschuss'}/Tag.` + (p ? `<br><span style="color:var(--red)">${goalWarning(T)}</span>` : '');
       }
     }
   }
@@ -2046,6 +2166,7 @@ function saveProfile() {
     trackSteps: $('pTrackSteps').value === '1',
     muscle: Number($('pMuscle').value) > 0 ? Number($('pMuscle').value) : null,
     tlTrain: $('pTlTrain').value !== '0',
+    autoAdapt: $('pAutoAdapt').value !== '0',
     checks: profile.checks
   };
   jset('essenlog_profile', profile);
@@ -3237,6 +3358,7 @@ function init() {
   $('pTrackSteps').value = profile.trackSteps ? '1' : '0';
   $('pMuscle').value = profile.muscle || '';
   $('pTlTrain').value = profile.tlTrain === false ? '0' : '1';
+  $('pAutoAdapt').value = profile.autoAdapt === false ? '0' : '1';
   $('pCalOv').value = profile.calOv || '';
   $('pProtOv').value = profile.protOv || '';
   if ($('pProtPerKg')) $('pProtPerKg').value = profile.protPerKg || '';
