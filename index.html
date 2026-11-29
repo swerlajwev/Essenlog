@@ -759,7 +759,7 @@
 <script type="module">
 /* ================= Firebase Cloud-Sync ================= */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, signInWithRedirect, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, signInWithRedirect, signInWithCredential, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, getDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1011,7 +1011,20 @@ function renderStatus(user) {
     ]);
   }
 }
+/* ===== Android-App (Capacitor): nativer Google-Login ===== */
+const EL_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+async function nativeGoogle(targetAuth) {
+  try {
+    const r = await window.Capacitor.nativePromise('FirebaseAuthentication', 'signInWithGoogle', {});
+    const tok = r && r.credential && r.credential.idToken;
+    if (!tok) throw new Error('Google-Anmeldung abgebrochen.');
+    await signInWithCredential(targetAuth, GoogleAuthProvider.credential(tok));
+  } catch (e) {
+    window.showDialog('Google-Login fehlgeschlagen', e && e.code ? authMsg(e) : ((e && e.message) || 'Unbekannter Fehler'), [{ text: 'OK', primary: true }]);
+  }
+}
 async function googleLogin() {
+  if (EL_APP) return nativeGoogle(auth);
   const provider = new GoogleAuthProvider();
   try { await signInWithPopup(auth, provider); }
   catch (e) {
@@ -1085,6 +1098,7 @@ function renderTlStatus(user) {
   }
 }
 async function tlGoogleLogin() {
+  if (EL_APP) return nativeGoogle(tlAuth);
   const provider = new GoogleAuthProvider();
   try { await signInWithPopup(tlAuth, provider); }
   catch (e) {
@@ -3136,7 +3150,7 @@ function init() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && dstr(new Date()) !== today) location.reload(); else if (!document.hidden) tlSync(); });
 window.addEventListener('storage', e => { if (e.key && e.key.startsWith('trainingslog_')) tlSync(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) navigator.serviceWorker.register('./sw.js').catch(() => {});
 init();
 tlSync();
 </script>
