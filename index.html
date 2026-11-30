@@ -60,7 +60,7 @@
   .input-group input, .input-group select{padding:10px;border:1px solid var(--line);font-family:var(--font-b);font-size:16px;outline:none;width:100%;border-radius:0;background:var(--card);color:var(--ink);min-width:0;}
   .input-group input:focus, .input-group select:focus{border-color:var(--ink);}
 
-  #bottomNav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:80;padding-bottom:env(safe-area-inset-bottom);max-width:480px;margin:0 auto;}
+  #bottomNav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:80;padding-bottom:calc(var(--sab, 0px) + 12px);max-width:480px;margin:0 auto;}
   #bottomNav button{flex:1;background:none;border:none;padding:12px 0;font-family:var(--font-m);font-size:10px;letter-spacing:.1em;color:var(--muted);cursor:pointer; touch-action: manipulation;}
   #bottomNav button.active{color:var(--ink);font-weight:600;border-top:2px solid var(--ink);}
 
@@ -76,6 +76,15 @@
   #modal .search-input:focus{border-color:var(--ink);}
   #modal .list{flex:1;padding:0 20px 20px;}
   #sheet .body, #recipeModal .body, #shoppingModal .body{padding:20px;max-width:480px;width:100%;margin:0 auto;}
+  /* Sichere Ränder: Statusleiste oben, Navigationsleiste unten, bequeme Tippflächen */
+  :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);}
+  #modal .header, #sheet .header, #recipeModal .header, #shoppingModal .header{padding-top:calc(20px + var(--sat) + 12px);}
+  #modal .header .btn, #sheet .header .btn, #recipeModal .header .btn, #shoppingModal .header .btn{min-height:48px;padding-left:18px;padding-right:18px;}
+  #sheet .body, #recipeModal .body, #shoppingModal .body{padding-bottom:calc(20px + var(--sab) + 32px);}
+  #modal{padding-bottom:calc(var(--sab) + 32px);}
+  #amtOk, #sheet .body > div > .btn:last-child, #recipeModal .body .btn:last-child{min-height:52px;}
+  .topbar{padding-top:calc(8px + var(--sat));}
+  #app{padding-bottom:calc(90px + var(--sab) + 12px);}
   .food-item{padding:12px;border-bottom:1px solid var(--track);cursor:pointer;display:flex;justify-content:space-between;gap:10px;}
   .food-item:active{background:#f4f4f5;}
   .food-item .name{font-size:14px;font-weight:500;}
@@ -451,6 +460,13 @@
           <div class="input-group"><label>Kalorienziel (kcal)</label><input type="number" inputmode="numeric" id="pCalOv" placeholder="leer = berechnet" onchange="saveProfile()"></div>
           <div class="input-group"><label>Eiweißziel (g)</label><input type="number" inputmode="numeric" id="pProtOv" placeholder="leer = berechnet" onchange="saveProfile()"></div>
           <div class="input-group"><label>Eiweiß pro kg Körpergewicht (g)</label><input type="number" step="0.1" inputmode="decimal" id="pProtPerKg" placeholder="leer = Standard" onchange="saveProfile()"></div>
+          <div class="input-group"><label>Fettziel</label><div style="display:flex;gap:8px;"><input type="number" step="0.1" inputmode="decimal" id="pOv_fat" placeholder="leer = berechnet" onchange="saveProfile()" style="flex:1;min-width:0;"><select id="pOvU_fat" onchange="saveProfile()" style="width:72px;"><option value="g">g</option><option value="%">% kcal</option></select></div></div>
+          <div class="input-group"><label>Kohlenhydratziel</label><div style="display:flex;gap:8px;"><input type="number" step="0.1" inputmode="decimal" id="pOv_carb" placeholder="leer = berechnet" onchange="saveProfile()" style="flex:1;min-width:0;"><select id="pOvU_carb" onchange="saveProfile()" style="width:72px;"><option value="g">g</option><option value="%">% kcal</option></select></div></div>
+          <div class="input-group"><label>Zucker maximal</label><div style="display:flex;gap:8px;"><input type="number" step="0.1" inputmode="decimal" id="pOv_sugar" placeholder="leer = berechnet" onchange="saveProfile()" style="flex:1;min-width:0;"><select id="pOvU_sugar" onchange="saveProfile()" style="width:72px;"><option value="g">g</option><option value="%">% kcal</option></select></div></div>
+          <div class="input-group"><label>Gesättigte Fette maximal</label><div style="display:flex;gap:8px;"><input type="number" step="0.1" inputmode="decimal" id="pOv_satfat" placeholder="leer = berechnet" onchange="saveProfile()" style="flex:1;min-width:0;"><select id="pOvU_satfat" onchange="saveProfile()" style="width:72px;"><option value="g">g</option><option value="%">% kcal</option></select></div></div>
+          <div class="input-group"><label>Ballaststoffziel</label><div style="display:flex;gap:8px;"><input type="number" step="0.1" inputmode="decimal" id="pOv_fiber" placeholder="leer = berechnet" onchange="saveProfile()" style="flex:1;min-width:0;"><select id="pOvU_fiber" onchange="saveProfile()" style="width:72px;"><option value="g">g</option></select></div></div>
+          <div class="input-group"><label>Salz maximal</label><div style="display:flex;gap:8px;"><input type="number" step="0.1" inputmode="decimal" id="pOv_salt" placeholder="leer = berechnet" onchange="saveProfile()" style="flex:1;min-width:0;"><select id="pOvU_salt" onchange="saveProfile()" style="width:72px;"><option value="g">g</option></select></div></div>
+          <div class="note hidden" id="ovHint" style="color:var(--red);"></div>
         </div>
       </details>
     </div>
@@ -1459,7 +1475,8 @@ function getTargets(stepCount, ds, noAdapt) {
     : Math.round(ppk ? w * ppk : lbm > 0 ? lbm * G.ppl : w * G.ppw);
   const fiber = 30, sugarMax = Math.round(cal * 0.10 / 4), satMax = Math.round(cal * 0.10 / 9), saltMax = 6;
   const fatT = Math.round(cal * 0.30 / 9), carbT = Math.max(0, Math.round((cal - prot * 4 - fatT * 9) / 4));
-  return { factor, bmr, tdee, cal, prot, fiber, sugarMax, satMax, saltMax, fatT, carbT, plan, training, adapt, lbm, w, goal: gk };
+  const ov = profile.macroOv || {}, pick = (k, def, kpg) => { const o = ov[k]; if (!o || !(o.v > 0)) return def; return o.u === '%' ? Math.round(cal * o.v / 100 / kpg) : o.v; };
+  return { factor, bmr, tdee, cal, prot, fiber: pick('fiber', fiber, 1), sugarMax: pick('sugar', sugarMax, 4), satMax: pick('satfat', satMax, 9), saltMax: pick('salt', saltMax, 1), fatT: pick('fat', fatT, 9), carbT: pick('carb', carbT, 4), plan, training, adapt, lbm, w, goal: gk };
 }
 
 /* Datums-Regler: Tage für die Zonen (schnell -> langsam) */
@@ -2154,6 +2171,25 @@ function renderExtended() {
 }
 
 /* ================= Profil / Schritte ================= */
+const OV_KEYS = ['fat', 'carb', 'sugar', 'satfat', 'fiber', 'salt'];
+function readMacroOv() {
+  const o = {};
+  OV_KEYS.forEach(k => { const el = $('pOv_' + k); if (el && Number(el.value) > 0) o[k] = { v: Number(el.value), u: ($('pOvU_' + k) || {}).value || 'g' }; });
+  return o;
+}
+function fillMacroOv() {
+  const o = profile.macroOv || {};
+  OV_KEYS.forEach(k => { const el = $('pOv_' + k); if (!el) return; el.value = o[k] ? o[k].v : ''; $('pOvU_' + k).value = o[k] ? o[k].u : 'g'; });
+  if (Object.keys(o).length) $('ovDetails').open = true;
+  updateOvHint();
+}
+function updateOvHint() {
+  const h = $('ovHint'); if (!h) return;
+  const T = getTargets(todaySteps()), sum = Math.round(T.prot * 4 + T.fatT * 9 + T.carbT * 4);
+  const off = Math.abs(sum - T.cal) / Math.max(1, T.cal) > 0.05;
+  h.classList.toggle('hidden', !off);
+  if (off) h.textContent = `Hinweis: Eiweiß + Fett + Kohlenhydrate ergeben ${sum} kcal, dein Kalorienziel ist ${T.cal} kcal. Die Werte gelten trotzdem so, wie du sie eingestellt hast.`;
+}
 function saveProfile() {
   const ppk = $('pProtPerKg');
   profile = {
@@ -2168,10 +2204,11 @@ function saveProfile() {
     muscle: Number($('pMuscle').value) > 0 ? Number($('pMuscle').value) : null,
     tlTrain: $('pTlTrain').value !== '0',
     autoAdapt: $('pAutoAdapt').value !== '0',
-    checks: profile.checks
+    checks: profile.checks,
+    macroOv: readMacroOv()
   };
   jset('essenlog_profile', profile);
-  refresh();
+  refresh(); updateOvHint();
 }
 function logWeight() {
   const w = Number($('pWeight').value);
@@ -3364,6 +3401,7 @@ function init() {
   $('pProtOv').value = profile.protOv || '';
   if ($('pProtPerKg')) $('pProtPerKg').value = profile.protPerKg || '';
   if (profile.calOv || profile.protOv || profile.protPerKg) $('ovDetails').open = true;
+  fillMacroOv();
   updateDietUI();
   const hd = $('histAddDate'); if (hd) { const y = new Date(); y.setDate(y.getDate() - 1); hd.value = dstr(y); hd.max = today; }
   renderRecipes();
