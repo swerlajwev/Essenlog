@@ -3010,16 +3010,16 @@ function toggleDayEdit(ds) {
   if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
   const meals = ds === today ? todayMeals : loadMeals(ds);
   if (!meals.length) {
-    el.innerHTML = dayDetailHtml(ds, meals) + '<div class="note" style="padding:6px;">Keine Einträge.</div>' + dayButtons(ds);
+    el.innerHTML = dayButtons(ds) + dayDetailHtml(ds, meals) + '<div class="note" style="padding:6px;">Keine Einträge.</div>';
   } else {
-    el.innerHTML = dayDetailHtml(ds, meals) + meals.map((m, i) => {
+    el.innerHTML = dayButtons(ds) + `<button class="btn btn-outline btn-sm" style="width:100%;margin:6px 0 10px;" onclick="event.stopPropagation(); deleteAllFromDay('${ds}')">TAG KOMPLETT LÖSCHEN</button>` + dayDetailHtml(ds, meals) + meals.map((m, i) => {
       const f = m.grams / 100;
       const time = m.ts ? new Date(m.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
       return `<div class="meal-item">
         <div class="txt" onclick="event.stopPropagation();"><div class="name">${esc(m.name)}</div><div class="macros">${fmt(m.grams)} ${unitOf(m.name)} · ${Math.round((m.n.kcal || 0) * f)} kcal${time ? ' · ' + time : ''}</div></div>
         <button onclick="event.stopPropagation(); deleteMealFromDay('${ds}', ${i})" aria-label="Löschen">&times;</button>
       </div>`;
-    }).join('') + `<button class="btn btn-outline btn-sm" style="width:100%;margin-top:6px;" onclick="event.stopPropagation(); deleteAllFromDay('${ds}')">TAG KOMPLETT LÖSCHEN</button>` + dayButtons(ds);
+    }).join('');
   }
   el.classList.remove('hidden');
 }
