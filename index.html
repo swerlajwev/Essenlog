@@ -148,8 +148,8 @@
   #scannerModal{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:200;display:flex;flex-direction:column;}
   #reader {width:100%; flex:1;}
 
-  #dialogOverlay, #emailOverlay, #stepsOverlay {position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px; touch-action:none;}
-  #dialogBox, #emailBox, #stepsBox {background:#fff; border-radius:12px; padding:20px; max-width:340px; width:100%; box-shadow:0 10px 25px rgba(0,0,0,0.3);}
+  #dialogOverlay, #emailOverlay, #stepsOverlay, #actOverlay {position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px; touch-action:none;}
+  #dialogBox, #emailBox, #stepsBox, #actBox {background:#fff; border-radius:12px; padding:20px; max-width:340px; width:100%; box-shadow:0 10px 25px rgba(0,0,0,0.3);}
   #dialogTitle {margin:0 0 10px 0; font-family:var(--font-d); font-size:22px; color:var(--ink);}
   #dialogMessage {margin:0 0 20px 0; font-size:15px; line-height:1.5; color:var(--ink); white-space:pre-wrap;}
   .dialog-buttons {display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px;}
@@ -266,6 +266,7 @@
   [data-theme="dark"] .btn-grey,
   [data-theme="dark"] #dialogBox,
   [data-theme="dark"] #stepsBox,
+  [data-theme="dark"] #actBox,
   [data-theme="dark"] .food-item,
   [data-theme="dark"] .meal-item,
   [data-theme="dark"] input,
@@ -292,6 +293,7 @@
       <div><div class="eyebrow" id="todayDate">HEUTE</div><h1 class="display">ÜBERSICHT</h1></div>
       <div id="checkList" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-left:auto;"></div>
       <div class="btn-group" style="width:100%;">
+        <button class="btn btn-outline" id="actBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;" onclick="openAct()" aria-label="Aktivität eintragen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 9.6 8.2 10.4 6.2 7.6" stroke="#000"/><circle cx="15.8" cy="3.9" r="2.1" fill="#000" stroke="none"/><path d="M13.6 8.6 10.6 13.8" stroke-width="3.4"/><path d="M10.6 13.8 14.6 16.4 13.4 21.2"/><path d="M10.6 13.8 7 15.4 3.8 19.6"/><path d="M13.2 9.4 17.6 11.8 20.4 9.6"/></svg></button>
         <button class="btn btn-outline" id="stepBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="openSteps()" aria-label="Schritte eintragen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span id="stepBtnTxt" class="mono" style="font-size:11px;"></span></button>
         <button class="btn btn-outline" style="padding: 0 12px; display: flex; align-items: center; justify-content: center;" onclick="startScanner()" aria-label="Barcode scannen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg></button>
         <button class="btn" style="flex:1;padding:0 12px;" onclick="openModal()">+ HINZUFÜGEN</button>
@@ -328,6 +330,11 @@
       <span class="eyebrow">HEUTIGE MAHLZEITEN</span>
       <div id="mealList"></div>
       <button class="btn btn-outline btn-sm" id="copyYesterday" onclick="copyYesterday()">GESTERN KOPIEREN</button>
+    </div>
+
+    <div class="frame col hidden" id="actFrame">
+      <span class="eyebrow" id="actFrameTitle">AKTIVITÄTEN</span>
+      <div id="actList"></div>
     </div>
 
     <div class="frame col">
@@ -785,6 +792,21 @@
   </div>
 </div>
 
+<div id="actOverlay" class="hidden">
+  <div id="actBox">
+    <h3 id="actTitle" style="margin:0 0 10px 0;font-family:var(--font-d);font-size:22px;">Aktivität heute</h3>
+    <div id="actExisting" style="margin-bottom:10px;"></div>
+    <select id="actSelect" onchange="actPick()" style="width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:var(--card);color:var(--ink);margin-bottom:10px;"></select>
+    <input type="text" id="actName" placeholder="Name der Aktivität" style="display:none;width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:var(--card);color:var(--ink);margin-bottom:10px;">
+    <div style="display:flex;gap:10px;margin-bottom:10px;">
+      <div style="flex:1;"><div class="note" style="margin-bottom:4px;">Dauer (min)</div><input type="number" inputmode="numeric" id="actMin" oninput="actCalc()" placeholder="z.B. 50" style="width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:var(--card);color:var(--ink);"></div>
+      <div style="flex:1;"><div class="note" style="margin-bottom:4px;">kcal</div><input type="number" inputmode="numeric" id="actKcal" oninput="actKcalEdited=true" placeholder="auto" style="width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:var(--card);color:var(--ink);"></div>
+    </div>
+    <div class="note" id="actNote" style="margin-bottom:16px;"></div>
+    <div class="dialog-buttons"><button type="button" class="btn btn-grey" onclick="closeAct()">SCHLIESSEN</button><button type="button" class="btn" onclick="submitAct()">HINZUFÜGEN</button></div>
+  </div>
+</div>
+
 <div id="toast" class="hidden"></div>
 
 <script type="module">
@@ -806,7 +828,7 @@ const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 const P = 'essenlog_';
-const DATA_KEYS = ['custom_foods', 'recipes', 'profile', 'weights', 'stepslog', 'pieces', 'my_portions'];
+const DATA_KEYS = ['custom_foods', 'recipes', 'profile', 'weights', 'stepslog', 'activities', 'pieces', 'my_portions'];
 const MEAL_RE = /^essenlog_meals_(\d{4}-\d{2}-\d{2})$/;
 const $m = id => document.getElementById(id);
 const escM = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1161,7 +1183,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const dstr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const num = s => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
 function jget(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
-const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|recipes|profile|weights|stepslog|pieces|my_portions)$/;
+const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|recipes|profile|weights|stepslog|activities|pieces|my_portions)$/;
 function markDirty(key) {
   if (!SYNC_KEY_RE.test(key)) return;
   try {
@@ -1297,6 +1319,7 @@ let profile = Object.assign({ weight: 70, fat: 0, height: 175, age: 25, gender: 
 if (profile.goal === 'gesund') profile.goal = 'halten';
 let steps = jget('essenlog_steps', { date: today, count: 0 });
 let stepsLog = jget('essenlog_stepslog', {});
+let activities = jget('essenlog_activities', {});
 let weights = jget('essenlog_weights', {});
 let customFoods = jget('essenlog_custom_foods', []);
 let lastGrams = jget('essenlog_lastgrams', {});
@@ -1454,7 +1477,8 @@ function getTargets(stepCount, ds, noAdapt) {
     : (10 * w) + (6.25 * (Number(profile.height) || 0)) - (5 * (Number(profile.age) || 0)) + (profile.gender === 'w' ? -161 : 5);
   const training = tlOn ? tlDay(ds || today) : null;
   const adapt = (!noAdapt && profile.autoAdapt !== false && ADAPT.ok) ? ADAPT.kcal : 0;
-  const tdee = Math.round(bmr * factor) + (training ? training.kcal : 0) + adapt;
+  const act = actKcal(ds || today);
+  const tdee = Math.round(bmr * factor) + (training ? training.kcal : 0) + act + adapt;
   let cal, plan = null;
   const tw = Number(profile.targetWeight), days = profile.targetDate ? daysUntil(profile.targetDate) : 0;
   const okDir = G.dir < 0 ? (tw > 0 && w > tw) : G.dir > 0 ? (tw > 0 && tw > w) : false;
@@ -1476,7 +1500,7 @@ function getTargets(stepCount, ds, noAdapt) {
   const fiber = 30, sugarMax = Math.round(cal * 0.10 / 4), satMax = Math.round(cal * 0.10 / 9), saltMax = 6;
   const fatT = Math.round(cal * 0.30 / 9), carbT = Math.max(0, Math.round((cal - prot * 4 - fatT * 9) / 4));
   const ov = profile.macroOv || {}, pick = (k, def, kpg) => { const o = ov[k]; if (!o || !(o.v > 0)) return def; return o.u === '%' ? Math.round(cal * o.v / 100 / kpg) : o.v; };
-  return { factor, bmr, tdee, cal, prot, fiber: pick('fiber', fiber, 1), sugarMax: pick('sugar', sugarMax, 4), satMax: pick('satfat', satMax, 9), saltMax: pick('salt', saltMax, 1), fatT: pick('fat', fatT, 9), carbT: pick('carb', carbT, 4), plan, training, adapt, lbm, w, goal: gk };
+  return { factor, bmr, tdee, cal, prot, fiber: pick('fiber', fiber, 1), sugarMax: pick('sugar', sugarMax, 4), satMax: pick('satfat', satMax, 9), saltMax: pick('salt', saltMax, 1), fatT: pick('fat', fatT, 9), carbT: pick('carb', carbT, 4), plan, training, act, adapt, lbm, w, goal: gk };
 }
 
 /* Datums-Regler: Tage für die Zonen (schnell -> langsam) */
@@ -1846,7 +1870,7 @@ function elWidgetPush(T) {
 
 let adaptKey = '';
 function refreshAdapt() {
-  const k = [today, JSON.stringify(weights), JSON.stringify(stepsLog), profile.weight, profile.fat, profile.height, profile.age, profile.gender, profile.trackSteps, profile.tlTrain].join('|');
+  const k = [today, JSON.stringify(weights), JSON.stringify(stepsLog), JSON.stringify(activities), profile.weight, profile.fat, profile.height, profile.age, profile.gender, profile.trackSteps, profile.tlTrain].join('|');
   if (k !== adaptKey) { adaptKey = k; try { ADAPT = computeAdapt(); } catch (e) { ADAPT = { ok: false, kcal: 0 }; } }
 }
 function calcAll() {
@@ -1854,6 +1878,7 @@ function calcAll() {
   const sc = todaySteps(), T = getTargets(sc);
   renderGoalExtras(T);
   updateStepBtn();
+  renderActs();
   $('calcBmr').textContent = Math.round(T.bmr) + ' kcal';
   $('calcTdee').textContent = T.tdee + ' kcal';
   $('calcTargetCal').textContent = T.cal + ' kcal';
@@ -2250,6 +2275,67 @@ function saveStepsFor(ds, val) {
   jset('essenlog_stepslog', stepsLog);
   calcAll();
   if (!$('tab-history').classList.contains('hidden')) renderHistory();
+}
+
+/* ================= Aktivitäten (Sport außerhalb vom Trainingslog) ================= */
+/* MET-Richtwerte; kcal = (MET - 1) * Gewicht * Stunden, wie beim Trainingslog (Ruhe schon im Grundumsatz) */
+const ACT_TPL = [
+  { n: 'Fangspiel / Laufspiele', met: 6.5 }, { n: 'Volleyball', met: 3.5 }, { n: 'Fußball', met: 7 },
+  { n: 'Basketball', met: 6 }, { n: 'Joggen', met: 9 }, { n: 'Radfahren', met: 6.8 },
+  { n: 'Schwimmen', met: 6 }, { n: 'Wandern', met: 5.3 }, { n: 'Tischtennis', met: 4 },
+  { n: 'Badminton', met: 4.5 }, { n: 'Tanzen', met: 5 }, { n: 'Sonstiges', met: 5, custom: true }
+];
+let actDate = null, actKcalEdited = false;
+function actList(ds) { const a = activities[ds]; return Array.isArray(a) ? a : []; }
+function actKcal(ds) { return actList(ds).reduce((s, a) => s + (Number(a.kcal) || 0), 0); }
+function actSave() { jset('essenlog_activities', activities); calcAll(); if ($('tab-history') && !$('tab-history').classList.contains('hidden')) renderHistory(); }
+function actDelete(ds, id) {
+  activities[ds] = actList(ds).filter(a => a.id !== id);
+  if (!activities[ds].length) delete activities[ds];
+  actSave(); if (!$('actOverlay').classList.contains('hidden')) actRenderExisting();
+}
+function renderActs() {
+  const fr = $('actFrame'); if (!fr) return;
+  const l = actList(today);
+  fr.classList.toggle('hidden', !l.length);
+  if (!l.length) return;
+  $('actList').innerHTML = l.map(a => `<div class="meal-item"><div class="txt"><div class="name">${esc(a.name)}</div><div class="macros">${a.min} min · +${Math.round(a.kcal)} kcal</div></div><button data-actdel="${a.id}" onclick="actDelete('${today}','${a.id}')" aria-label="Aktivität löschen">&times;</button></div>`).join('')
+    + `<div class="note">Zusammen +${actKcal(today)} kcal, schon im Tagesziel drin.</div>`;
+}
+function actRenderExisting() {
+  const l = actList(actDate);
+  $('actExisting').innerHTML = l.length ? l.map(a => `<div class="row mono" style="font-size:12px;align-items:center;gap:8px;"><span style="flex:1;">${esc(a.name)} · ${a.min} min · +${Math.round(a.kcal)} kcal</span><button type="button" onclick="actDelete('${actDate}','${a.id}')" aria-label="Löschen" style="border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;">&times;</button></div>`).join('') : '';
+}
+function openAct(ds) {
+  actDate = (typeof ds === 'string' && ds) ? ds : today;
+  $('actTitle').textContent = actDate === today ? 'Aktivität heute' : 'Aktivität am ' + shortDate(actDate);
+  $('actSelect').innerHTML = ACT_TPL.map((t, i) => `<option value="${i}">${esc(t.n)}</option>`).join('');
+  $('actMin').value = ''; $('actKcal').value = ''; $('actName').value = ''; actKcalEdited = false;
+  actPick(); actRenderExisting();
+  $('actOverlay').classList.remove('hidden');
+  setTimeout(() => $('actMin').focus(), 50);
+}
+function closeAct() { $('actOverlay').classList.add('hidden'); }
+function actTpl() { return ACT_TPL[Number($('actSelect').value) || 0]; }
+function actPick() {
+  const t = actTpl();
+  $('actName').style.display = t.custom ? 'block' : 'none';
+  $('actNote').textContent = `Die kcal werden aus deinem Gewicht (${String(curWeight() || 75).replace('.', ',')} kg), der Dauer und der Aktivität geschätzt und zum Tagesziel addiert. Du kannst sie ändern. Gym gehört ins Trainingslog, sonst zählt es doppelt.`;
+  actCalc(true);
+}
+function actCalc(force) {
+  if (actKcalEdited && !force) return;
+  const t = actTpl(), min = Number($('actMin').value) || 0;
+  $('actKcal').value = min > 0 ? Math.round(Math.max(0, t.met - 1) * (curWeight() || 75) * min / 60 / 5) * 5 : '';
+  if (force) actKcalEdited = false;
+}
+function submitAct() {
+  const t = actTpl(), min = Math.round(Number($('actMin').value) || 0), kcal = Math.round(Number($('actKcal').value) || 0);
+  const name = t.custom ? ($('actName').value.trim() || 'Aktivität') : t.n;
+  if (!(min > 0) || !(kcal > 0)) { showDialog('Hinweis', 'Bitte Dauer in Minuten eintragen.', [{ text: 'OK', primary: true }]); return; }
+  const l = actList(actDate).slice(); l.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000), name, min, kcal });
+  activities[actDate] = l;
+  actSave(); closeAct(); showToast(`${name}: +${kcal} kcal`);
 }
 
 /* ================= Such-Modal ================= */
@@ -3003,7 +3089,7 @@ function renderHistory() {
 }
 
 function dayButtons(ds) {
-  return `<div class="btn-group" style="margin-top:8px;"><button class="btn btn-outline btn-sm" style="flex:1;" onclick="event.stopPropagation(); openModal('${ds}')">+ EINTRAG</button><button class="btn btn-outline btn-sm" style="flex:1;" onclick="event.stopPropagation(); openSteps('${ds}')">SCHRITTE</button></div>`;
+  return `<div class="btn-group" style="margin-top:8px;"><button class="btn btn-outline btn-sm" style="flex:1;" onclick="event.stopPropagation(); openModal('${ds}')">+ EINTRAG</button><button class="btn btn-outline btn-sm" style="flex:1;" onclick="event.stopPropagation(); openSteps('${ds}')">SCHRITTE</button><button class="btn btn-outline btn-sm" style="flex:1;" onclick="event.stopPropagation(); openAct('${ds}')">SPORT</button></div>`;
 }
 /* Alle Werte eines Tages (wie die Übersicht, nur für diesen Tag) */
 function dayDetailHtml(ds, meals) {
@@ -3261,7 +3347,7 @@ function renderBackupInfo() {
     + `, ${prod} eigene Produkte, ${rec} Rezepte. Speicher: ca. ${Math.max(1, Math.round(bytes / 1024))} KB von ca. 5000 KB.`;
 }
 const BK_MAP = { customFoods: 'essenlog_custom_foods', recipes: 'essenlog_recipes', pieces: 'essenlog_pieces', myPortions: 'essenlog_my_portions', profile: 'essenlog_profile', diet: 'essenlog_diet',
-  weights: 'essenlog_weights', stepsLog: 'essenlog_stepslog', steps: 'essenlog_steps', lastGrams: 'essenlog_lastgrams',
+  weights: 'essenlog_weights', stepsLog: 'essenlog_stepslog', activities: 'essenlog_activities', steps: 'essenlog_steps', lastGrams: 'essenlog_lastgrams',
   recent: 'essenlog_recent', barcodeHistory: 'essenlog_barcode_history', theme: 'essenlog_theme' };
 const bkCount = (meals) => { let d = 0, m = 0; Object.values(meals).forEach(a => { if (Array.isArray(a) && a.length) { d++; m += a.length; } }); return { d, m }; };
 function exportData() {
