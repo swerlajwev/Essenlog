@@ -828,7 +828,7 @@ const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 const P = 'essenlog_';
-const DATA_KEYS = ['custom_foods', 'recipes', 'profile', 'weights', 'stepslog', 'activities', 'pieces', 'my_portions'];
+const DATA_KEYS = ['custom_foods', 'recipes', 'profile', 'weights', 'stepslog', 'activities', 'pieces', 'my_portions', 'daytargets'];
 const MEAL_RE = /^essenlog_meals_(\d{4}-\d{2}-\d{2})$/;
 const $m = id => document.getElementById(id);
 const escM = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1183,7 +1183,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const dstr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const num = s => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
 function jget(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
-const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|recipes|profile|weights|stepslog|activities|pieces|my_portions)$/;
+const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|recipes|profile|weights|stepslog|activities|pieces|my_portions|daytargets)$/;
 function markDirty(key) {
   if (!SYNC_KEY_RE.test(key)) return;
   try {
@@ -1328,6 +1328,7 @@ let barcodeHistory = jget('essenlog_barcode_history', []);
 let recipes = jget('essenlog_recipes', []);
 let pieces = jget('essenlog_pieces', {});
 let myPortions = jget('essenlog_my_portions', {});
+let dayTargets = jget('essenlog_daytargets', {});
 let dietFilters = jget('essenlog_diet', { vegan: false, vegetarian: false, glutenfree: false, lactosefree: false, nutfree: false });
 let blsSet = new Set(), blsData = [], foodMap = new Map(), extraFoods = [], extraByCode = new Map();
 let histDays = 7;
@@ -1467,7 +1468,31 @@ function computeAdapt() {
   return res;
 }
 
+/* Tagesziele festhalten: Vergangene Tage behalten das Ziel, das an dem Tag selbst galt.
+   Heute wird das Ziel laufend gespeichert (Schritte, Sport, Gewicht ändern es), ab morgen bleibt es fest.
+   Alte Tage ohne gespeichertes Ziel werden einmalig ohne Auto-Anpassung berechnet und dann festgehalten. */
+const DT_FIELDS = ['cal', 'prot', 'fiber', 'sugarMax', 'satMax', 'saltMax', 'fatT', 'carbT', 'tdee', 'bmr', 'factor', 'act', 'adapt', 'w'];
+let dtTimer = null;
+function dtSave(ds, T, legacy) {
+  const s = {};
+  DT_FIELDS.forEach(f => { s[f] = typeof T[f] === 'number' ? Math.round(T[f] * 100) / 100 : T[f]; });
+  if (legacy) s.legacy = 1;
+  const o = dayTargets[ds];
+  if (o && !!o.legacy === !!legacy && DT_FIELDS.every(f => o[f] === s[f])) return;
+  dayTargets[ds] = s;
+  clearTimeout(dtTimer);
+  dtTimer = setTimeout(() => jset('essenlog_daytargets', dayTargets), 300);
+}
 function getTargets(stepCount, ds, noAdapt) {
+  const T = getTargetsRaw(stepCount, ds, noAdapt);
+  if (noAdapt || !ds || ds >= today) return T;
+  const f = dayTargets[ds];
+  if (f) return Object.assign(T, f);
+  const L = getTargetsRaw(stepCount, ds, true);
+  dtSave(ds, L, true);
+  return L;
+}
+function getTargetsRaw(stepCount, ds, noAdapt) {
   if (profile.trackSteps && !(stepCount > 0)) stepCount = 0;
   const tlOn = tlTrainActive(), G = goalCfg(), gk = goalKey();
   const factor = stepCount >= 10000 ? 1.65 : stepCount >= 7500 ? 1.55 : stepCount >= 5000 ? 1.45 : stepCount == null ? (tlOn ? 1.375 : 1.55) : 1.375;
@@ -1876,6 +1901,7 @@ function refreshAdapt() {
 function calcAll() {
   refreshAdapt();
   const sc = todaySteps(), T = getTargets(sc);
+  dtSave(today, T);
   renderGoalExtras(T);
   updateStepBtn();
   renderActs();
@@ -3346,7 +3372,7 @@ function renderBackupInfo() {
   el.textContent = (days.length ? `${days.length} Tage mit Einträgen (${bkFmtD(days[0])} bis ${bkFmtD(days[days.length - 1])}), ${meals} Mahlzeiten` : 'Noch keine Mahlzeiten')
     + `, ${prod} eigene Produkte, ${rec} Rezepte. Speicher: ca. ${Math.max(1, Math.round(bytes / 1024))} KB von ca. 5000 KB.`;
 }
-const BK_MAP = { customFoods: 'essenlog_custom_foods', recipes: 'essenlog_recipes', pieces: 'essenlog_pieces', myPortions: 'essenlog_my_portions', profile: 'essenlog_profile', diet: 'essenlog_diet',
+const BK_MAP = { customFoods: 'essenlog_custom_foods', recipes: 'essenlog_recipes', pieces: 'essenlog_pieces', myPortions: 'essenlog_my_portions', dayTargets: 'essenlog_daytargets', profile: 'essenlog_profile', diet: 'essenlog_diet',
   weights: 'essenlog_weights', stepsLog: 'essenlog_stepslog', activities: 'essenlog_activities', steps: 'essenlog_steps', lastGrams: 'essenlog_lastgrams',
   recent: 'essenlog_recent', barcodeHistory: 'essenlog_barcode_history', theme: 'essenlog_theme' };
 const bkCount = (meals) => { let d = 0, m = 0; Object.values(meals).forEach(a => { if (Array.isArray(a) && a.length) { d++; m += a.length; } }); return { d, m }; };
