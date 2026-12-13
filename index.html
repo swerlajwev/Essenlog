@@ -805,6 +805,7 @@
       <div style="flex:1;"><div class="note" style="margin-bottom:4px;">Dauer (min)</div><input type="number" inputmode="numeric" id="actMin" oninput="actCalc()" placeholder="z.B. 50" style="width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:var(--card);color:var(--ink);"></div>
       <div style="flex:1;"><div class="note" style="margin-bottom:4px;">kcal</div><input type="number" inputmode="numeric" id="actKcal" oninput="actKcalEdited=true" placeholder="auto" style="width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:var(--card);color:var(--ink);"></div>
     </div>
+    <label style="display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:10px;font-size:15px;cursor:pointer;"><input type="checkbox" id="actAdd" checked style="width:22px;height:22px;flex:none;accent-color:var(--ink);">Zum Limit dazurechnen (mehr essen)</label>
     <div class="note" id="actNote" style="margin-bottom:16px;"></div>
     <div class="dialog-buttons"><button type="button" class="btn btn-grey" onclick="closeAct()">SCHLIESSEN</button><button type="button" class="btn" onclick="submitAct()">HINZUFÜGEN</button></div>
   </div>
@@ -1506,7 +1507,9 @@ function getTargetsRaw(stepCount, ds, noAdapt) {
   const training = tlOn ? tlDay(ds || today) : null;
   const adapt = (!noAdapt && profile.autoAdapt !== false && ADAPT.ok) ? ADAPT.kcal : 0;
   const act = actKcal(ds || today);
-  const tdee = Math.round(bmr * factor) + (training ? training.kcal : 0) + act + adapt;
+  const extra = (training ? training.kcal : 0) + act;
+  /* base = Verbrauch ohne Sport. Sport kommt erst am Ende aufs Limit, sonst verschluckt ihn die Untergrenze (Grundumsatz) */
+  const base = Math.round(bmr * factor) + adapt, tdee = base + extra;
   let cal, plan = null;
   const tw = Number(profile.targetWeight), days = profile.targetDate ? daysUntil(profile.targetDate) : 0;
   const okDir = G.dir < 0 ? (tw > 0 && w > tw) : G.dir > 0 ? (tw > 0 && tw > w) : false;
@@ -1514,14 +1517,15 @@ function getTargetsRaw(stepCount, ds, noAdapt) {
   else if (okDir && days > 0) {
     const diff = Math.abs(w - tw), needed = Math.round(diff * 7700 / days), floor = Math.round(bmr);
     if (G.dir < 0) {
-      cal = Math.max(floor, tdee - needed);
-      const deficit = tdee - cal;
-      plan = { dir: -1, days, needed, deficit, capped: tdee - needed < floor, kgWeek: deficit * 7 / 7700, pctBw: deficit * 7 / 7700 / w * 100, floor };
+      cal = Math.max(floor, base - needed);
+      const deficit = base - cal;
+      plan = { dir: -1, days, needed, deficit, capped: base - needed < floor, kgWeek: deficit * 7 / 7700, pctBw: deficit * 7 / 7700 / w * 100, floor };
     } else {
-      cal = tdee + needed;
+      cal = base + needed;
       plan = { dir: 1, days, needed, deficit: -needed, capped: false, kgWeek: needed * 7 / 7700, pctBw: needed * 7 / 7700 / w * 100, floor };
     }
-  } else cal = Math.round(tdee * G.f);
+  } else cal = Math.round(base * G.f);
+  cal += extra;
   const ppk = Number(profile.protPerKg) > 0 ? Number(profile.protPerKg) : 0;
   const prot = Number(profile.protOv) > 0 ? Number(profile.protOv)
     : Math.round(ppk ? w * ppk : lbm > 0 ? lbm * G.ppl : w * G.ppw);
@@ -2341,7 +2345,8 @@ const ACT_TPL = [
 ];
 let actDate = null, actKcalEdited = false;
 function actList(ds) { const a = activities[ds]; return Array.isArray(a) ? a : []; }
-function actKcal(ds) { return actList(ds).reduce((s, a) => s + (Number(a.kcal) || 0), 0); }
+function actKcal(ds) { return actList(ds).reduce((s, a) => s + (a.add === false ? 0 : Number(a.kcal) || 0), 0); }
+const actLabel = a => a.add === false ? `${Math.round(a.kcal)} kcal · zählt nicht zum Limit` : `+${Math.round(a.kcal)} kcal`;
 function actSave() { jset('essenlog_activities', activities); calcAll(); if ($('tab-history') && !$('tab-history').classList.contains('hidden')) renderHistory(); }
 function actDelete(ds, id) {
   activities[ds] = actList(ds).filter(a => a.id !== id);
@@ -2353,18 +2358,19 @@ function renderActs() {
   const l = actList(today);
   fr.classList.toggle('hidden', !l.length);
   if (!l.length) return;
-  $('actList').innerHTML = l.map(a => `<div class="meal-item"><div class="txt"><div class="name">${esc(a.name)}</div><div class="macros">${a.min} min · +${Math.round(a.kcal)} kcal</div></div><button data-actdel="${a.id}" onclick="actDelete('${today}','${a.id}')" aria-label="Aktivität löschen">&times;</button></div>`).join('')
+  $('actList').innerHTML = l.map(a => `<div class="meal-item"><div class="txt"><div class="name">${esc(a.name)}</div><div class="macros">${a.min} min · ${actLabel(a)}</div></div><button data-actdel="${a.id}" onclick="actDelete('${today}','${a.id}')" aria-label="Aktivität löschen">&times;</button></div>`).join('')
     + `<div class="note">Zusammen +${actKcal(today)} kcal, schon im Tagesziel drin.</div>`;
 }
 function actRenderExisting() {
   const l = actList(actDate);
-  $('actExisting').innerHTML = l.length ? l.map(a => `<div class="row mono" style="font-size:12px;align-items:center;gap:8px;"><span style="flex:1;">${esc(a.name)} · ${a.min} min · +${Math.round(a.kcal)} kcal</span><button type="button" onclick="actDelete('${actDate}','${a.id}')" aria-label="Löschen" style="border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;">&times;</button></div>`).join('') : '';
+  $('actExisting').innerHTML = l.length ? l.map(a => `<div class="row mono" style="font-size:12px;align-items:center;gap:8px;"><span style="flex:1;">${esc(a.name)} · ${a.min} min · ${actLabel(a)}</span><button type="button" onclick="actDelete('${actDate}','${a.id}')" aria-label="Löschen" style="border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;">&times;</button></div>`).join('') : '';
 }
 function openAct(ds) {
   actDate = (typeof ds === 'string' && ds) ? ds : today;
   $('actTitle').textContent = actDate === today ? 'Aktivität heute' : 'Aktivität am ' + shortDate(actDate);
   $('actSelect').innerHTML = ACT_TPL.map((t, i) => `<option value="${i}">${esc(t.n)}</option>`).join('');
   $('actMin').value = ''; $('actKcal').value = ''; $('actName').value = ''; actKcalEdited = false;
+  $('actAdd').checked = true;
   actPick(); actRenderExisting();
   $('actOverlay').classList.remove('hidden');
   setTimeout(() => $('actMin').focus(), 50);
@@ -2374,7 +2380,7 @@ function actTpl() { return ACT_TPL[Number($('actSelect').value) || 0]; }
 function actPick() {
   const t = actTpl();
   $('actName').style.display = t.custom ? 'block' : 'none';
-  $('actNote').textContent = `Die kcal werden aus deinem Gewicht (${String(curWeight() || 75).replace('.', ',')} kg), der Dauer und der Aktivität geschätzt und zum Tagesziel addiert. Du kannst sie ändern. Gym gehört ins Trainingslog, sonst zählt es doppelt.`;
+  $('actNote').textContent = `Die kcal werden aus deinem Gewicht (${String(curWeight() || 75).replace('.', ',')} kg), der Dauer und der Aktivität geschätzt. Mit Haken erhöhen sie dein Tagesziel. Du kannst sie ändern. Gym gehört ins Trainingslog, sonst zählt es doppelt.`;
   actCalc(true);
 }
 function actCalc(force) {
@@ -2387,9 +2393,9 @@ function submitAct() {
   const t = actTpl(), min = Math.round(Number($('actMin').value) || 0), kcal = Math.round(Number($('actKcal').value) || 0);
   const name = t.custom ? ($('actName').value.trim() || 'Aktivität') : t.n;
   if (!(min > 0) || !(kcal > 0)) { showDialog('Hinweis', 'Bitte Dauer in Minuten eintragen.', [{ text: 'OK', primary: true }]); return; }
-  const l = actList(actDate).slice(); l.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000), name, min, kcal });
+  const l = actList(actDate).slice(); l.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000), name, min, kcal, add: $('actAdd').checked });
   activities[actDate] = l;
-  actSave(); closeAct(); showToast(`${name}: +${kcal} kcal`);
+  actSave(); closeAct(); showToast(`${name}: ${actLabel(l[l.length - 1])}`);
 }
 
 /* ================= Such-Modal ================= */
