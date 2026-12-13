@@ -283,6 +283,9 @@
   [data-theme="dark"] details[style*="background:#f4f4f5"],
   [data-theme="dark"] details[style*="background:var(--track)"] { background: #27272a !important; }
   [data-theme="dark"] .food-item:active { background: #27272a; }
+  [data-theme="dark"] .topbar { background: var(--bg) !important; }
+  [data-theme="dark"] #toast, [data-theme="dark"] #toast button { color: var(--bg); border-color: var(--bg); }
+  [data-theme="dark"] #toast button:active { background: var(--bg); color: var(--ink); }
 </style>
 </head>
 <body>
@@ -293,7 +296,7 @@
       <div><div class="eyebrow" id="todayDate">HEUTE</div><h1 class="display">ÜBERSICHT</h1></div>
       <div id="checkList" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-left:auto;"></div>
       <div class="btn-group" style="width:100%;">
-        <button class="btn btn-outline" id="actBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;" onclick="openAct()" aria-label="Aktivität eintragen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 9.6 8.2 10.4 6.2 7.6" stroke="#000"/><circle cx="15.8" cy="3.9" r="2.1" fill="#000" stroke="none"/><path d="M13.6 8.6 10.6 13.8" stroke-width="3.4"/><path d="M10.6 13.8 14.6 16.4 13.4 21.2"/><path d="M10.6 13.8 7 15.4 3.8 19.6"/><path d="M13.2 9.4 17.6 11.8 20.4 9.6"/></svg></button>
+        <button class="btn btn-outline" id="actBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;" onclick="openAct()" aria-label="Aktivität eintragen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 9.6 8.2 10.4 6.2 7.6" stroke="currentColor"/><circle cx="15.8" cy="3.9" r="2.1" fill="currentColor" stroke="none"/><path d="M13.6 8.6 10.6 13.8" stroke-width="3.4"/><path d="M10.6 13.8 14.6 16.4 13.4 21.2"/><path d="M10.6 13.8 7 15.4 3.8 19.6"/><path d="M13.2 9.4 17.6 11.8 20.4 9.6"/></svg></button>
         <button class="btn btn-outline" id="stepBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="openSteps()" aria-label="Schritte eintragen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span id="stepBtnTxt" class="mono" style="font-size:11px;"></span></button>
         <button class="btn btn-outline" style="padding: 0 12px; display: flex; align-items: center; justify-content: center;" onclick="startScanner()" aria-label="Barcode scannen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg></button>
         <button class="btn" style="flex:1;padding:0 12px;" onclick="openModal()">+ HINZUFÜGEN</button>
@@ -1582,14 +1585,23 @@ function renderPlanner(T) {
     ? `${d} Tage (ca. ${Math.round(d / 7)} Wochen): <b>${T.cal} kcal pro Tag</b>, ${Math.abs(Math.round(p.deficit))} kcal ${p.dir < 0 ? 'Defizit' : 'Überschuss'}, ca. ${p.kgWeek.toFixed(2).replace('.', ',')} kg pro Woche.`
     : '';
 }
+let twPrev = null;
 function twSlide(commit) {
+  if (!twPrev) twPrev = { w: profile.targetWeight, d: profile.targetDate };
   profile.targetWeight = Number($('twSlider').value);
   const T = getTargets(todaySteps()), g = plannerGeo(T);
   if (g) {
     let d = profile.targetDate ? daysUntil(profile.targetDate) : 0;
     if (!(d >= g.dMin && d <= g.dMax)) profile.targetDate = addDays(Math.min(g.dMax, Math.max(g.dMin, g.b3)));
   }
-  commit ? commitPlan() : calcAll();
+  calcAll();
+  if (!commit) return;
+  const prev = twPrev; twPrev = null;
+  if (Number(prev.w) === profile.targetWeight) { commitPlan(); return; }
+  showDialog('Ziel speichern?', `Neues Zielgewicht: ${String(profile.targetWeight).replace('.', ',')} kg`, [
+    { text: 'Abbrechen', action: () => { profile.targetWeight = prev.w; profile.targetDate = prev.d; refresh(); } },
+    { text: 'Speichern', primary: true, action: commitPlan }
+  ]);
 }
 function tdSlide(commit) {
   profile.targetDate = addDays(Number($('tdSlider').value));
@@ -1812,7 +1824,23 @@ function weekData(off) {
   const days = dates.filter(ds => ds <= today).map(ds => ({ ds, meals: mealsOf(ds) }));
   return { dates, days, all: days.flatMap(d => d.meals), withMeals: days.filter(d => d.meals.length) };
 }
-const viewMeals = () => viewMode === 'week' ? weekData(0).all : todayMeals;
+const median = a => { const x = a.slice().sort((p, q) => p - q), m = x.length >> 1; return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; };
+/* Leere vergangene Tage (ab dem ersten Eintrag) zählen in der Wochenansicht mit dem Median der letzten 28 eingetragenen Tage */
+function weekFill() {
+  const logged = Object.keys(localStorage).map(k => (k.match(/^essenlog_meals_(\d{4}-\d\d-\d\d)$/) || [])[1])
+    .filter(ds => ds && ds < today && loadMeals(ds).length).sort();
+  const empty = logged.length ? weekData(0).days.filter(d => d.ds < today && d.ds > logged[0] && !d.meals.length).length : 0;
+  if (!empty) return { empty: 0, meals: [] };
+  const sums = logged.slice(-28).map(ds => {
+    const t = {};
+    loadMeals(ds).forEach(m => Object.keys(m.n).forEach(k => { if (typeof m.n[k] === 'number') t[k] = (t[k] || 0) + m.n[k] * m.grams / 100; }));
+    return t;
+  });
+  const n = {};
+  new Set(sums.flatMap(Object.keys)).forEach(k => n[k] = median(sums.filter(t => k in t).map(t => t[k])));
+  return { empty, meals: Array.from({ length: empty }, () => ({ grams: 100, n })) };
+}
+const viewMeals = () => viewMode === 'week' ? weekData(0).all.concat(weekFill().meals) : todayMeals;
 const microScale = () => viewMode === 'week' ? weekData(0).days.length : 1;
 function syncToggles() {
   document.querySelectorAll('[data-vm]').forEach(b => b.classList.toggle('btn-outline', b.dataset.vm !== viewMode));
@@ -1925,7 +1953,7 @@ function calcAll() {
     const K = ['cal', 'prot', 'fatT', 'carbT', 'fiber', 'sugarMax', 'satMax', 'saltMax'];
     Tv = Object.assign({}, T); K.forEach(k => Tv[k] = 0);
     wk.dates.forEach(ds => {
-      const st = Number(stepsLog[ds]) || 0, Td = ds === today ? T : ds > today ? T : getTargets(st > 0 ? st : null, ds);
+      const st = Number(stepsLog[ds]) || 0, Td = ds === today ? T : ds > today ? getTargets(todaySteps(), ds) : getTargets(st > 0 ? st : null, ds);
       K.forEach(k => Tv[k] += Td[k]);
     });
   }
@@ -1933,7 +1961,7 @@ function calcAll() {
   $('netLbl').textContent = S === 7 ? 'diese Woche' : 'heute';
   const wi = $('weekInfo');
   wi.classList.toggle('hidden', S !== 7);
-  if (wk) wi.textContent = `Woche ${fmtDateLong(wk.dates[0]).slice(0, 5)} bis ${fmtDateLong(wk.dates[6]).slice(0, 5)}: Limit = Summe der Tagesziele (jeder Tag mit seinen Schritten und seinem Training, kommende Tage wie heute).`;
+  if (wk) wi.textContent = `Woche ${fmtDateLong(wk.dates[0]).slice(0, 5)} bis ${fmtDateLong(wk.dates[6]).slice(0, 5)}: Limit = Summe der Tagesziele (jeder Tag mit seinen Schritten und seinem Training, kommende Tage ohne Training).${weekFill().empty ? ` Leere Tage (${weekFill().empty}) zählen mit dem Median deiner eingetragenen Tage.` : ''}`;
   const calOver = t.kcal - Tv.cal;
   const calPct = Tv.cal > 0 ? Math.min(100, t.kcal / Tv.cal * 100) : 0;
   $('calCurrent').textContent = Math.round(t.kcal);
