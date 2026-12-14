@@ -25,6 +25,8 @@
   html{background:var(--bg);}
   *{box-sizing:border-box;}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-b);-webkit-tap-highlight-color:transparent;}
+  @media (min-width: 900px) { html { zoom: 1.3; } }
+  @media (min-width: 1500px) { html { zoom: 1.55; } }
   #app{max-width:480px;margin:0 auto;padding:20px 20px 90px;display:flex;flex-direction:column;gap:12px;}
   .mono{font-family:var(--font-m);}
   .display{font-family:var(--font-d);}
@@ -203,14 +205,15 @@
   /* ===== Übersicht: Eiweiß-Kreis + Einzelbalken ===== */
   .ringcard{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;}
   .ringcard2{display:flex;align-items:center;gap:14px;}
-  .ringcard2 .ring{width:112px;height:112px;}
-  .ringcard2 .big-num{font-family:var(--font-d);font-size:26px;font-weight:600;line-height:1;}
-  .mgrid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;}
+  .ringcard2 .ringcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;max-width:150px;}
+  .ringcard2 .ring{width:140px;height:140px;}
+  .ringcard2 .big-num{font-family:var(--font-d);font-size:32px;font-weight:600;line-height:1;}
+  .mgrid{flex:1;min-width:0;display:grid;grid-template-columns:1fr;gap:9px;}
   .mcell span{font-family:var(--font-m);font-size:10px;letter-spacing:.08em;color:var(--muted);}
-  .mcell b{display:block;font-family:var(--font-m);font-size:14px;font-weight:700;}
+  .mcell b{display:inline;float:right;font-family:var(--font-m);font-size:13px;font-weight:700;}
   .mcell b i{font-style:normal;font-weight:400;color:var(--muted);}
-  .mbar{height:6px;background:var(--track);margin-top:4px;}
-  .mbar i{display:block;height:6px;width:0;transition:width .8s cubic-bezier(.34,1.56,.64,1);}
+  .mbar{height:9px;background:var(--track);margin-top:4px;clear:both;}
+  .mbar i{display:block;height:9px;width:0;transition:width .8s cubic-bezier(.34,1.56,.64,1);}
   .mbar i.over{background:var(--red) !important;}
   .wstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
   .wd{display:flex;flex-direction:column;align-items:center;gap:4px;}
@@ -221,9 +224,9 @@
   [data-theme="dark"] .wd.now .wb i{color:var(--lime);}
   .wd.over .wb i, .wd.now.over .wb i{color:var(--red);}
   .wd .wave{position:absolute;left:0;top:-4px;width:200%;height:5px;fill:currentColor;animation:wave 2.4s linear infinite;transform-origin:50% 100%;}
-  .wd.slosh .wave{animation:wave .9s linear infinite, slosh 1.5s ease-out;}
+  .wd.slosh .wave{animation:wave .9s linear infinite, slosh var(--slosh-t, 1.5s) ease-out;}
   @keyframes wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-  @keyframes slosh{0%{height:12px;top:-10px}40%{height:8px;top:-7px}100%{height:5px;top:-4px}}
+  @keyframes slosh{0%{height:var(--slosh-h,12px);top:calc(1px - var(--slosh-h,12px))}35%{height:calc(var(--slosh-h,12px) * .6);top:calc(1px - var(--slosh-h,12px) * .6)}70%{height:calc(var(--slosh-h,12px) * .3 + 3px);top:calc(-2px - var(--slosh-h,12px) * .3)}100%{height:5px;top:-4px}}
   @media (prefers-reduced-motion: reduce){
     .wd .wave{animation:none !important;}
     .wd .wb i, .mbar i, #calRing{transition:none !important;}
@@ -332,9 +335,9 @@
       <div><div class="eyebrow" id="todayDate">HEUTE</div><h1 class="display">ÜBERSICHT</h1></div>
       <div id="checkList" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-left:auto;"></div>
       <div class="btn-group" style="width:100%;">
-        <button class="btn btn-outline" style="padding: 0 12px; display: flex; align-items: center; justify-content: center;" onclick="startScanner()" aria-label="Barcode scannen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg></button>
         <button class="btn btn-outline" id="stepBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="openSteps()" aria-label="Schritte eintragen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span id="stepBtnTxt" class="mono" style="font-size:11px;"></span></button>
         <button class="btn btn-outline" id="actBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;" onclick="openAct()" aria-label="Aktivität eintragen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 9.6 8.2 10.4 6.2 7.6" stroke="currentColor"/><circle cx="15.8" cy="3.9" r="2.1" fill="currentColor" stroke="none"/><path d="M13.6 8.6 10.6 13.8" stroke-width="3.4"/><path d="M10.6 13.8 14.6 16.4 13.4 21.2"/><path d="M10.6 13.8 7 15.4 3.8 19.6"/><path d="M13.2 9.4 17.6 11.8 20.4 9.6"/></svg></button>
+        <button class="btn btn-outline" style="padding: 0 12px; display: flex; align-items: center; justify-content: center;" onclick="startScanner()" aria-label="Barcode scannen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg></button>
         <button class="btn" style="flex:1;padding:0 12px;" onclick="openModal()">+ HINZUFÜGEN</button>
       </div>
     </div>
@@ -348,9 +351,12 @@
     </div>
 
     <div class="frame ringcard2">
-      <div class="ring">
-        <svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" fill="none" style="stroke:var(--track);" stroke-width="14"/><circle id="calRing" cx="56" cy="56" r="46" fill="none" style="stroke:var(--ink);" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 289.03"/></svg>
-        <div class="rc"><div class="big-num" id="calCurrent">0</div><div class="mono" style="font-size:9px;color:var(--muted);" id="calTarget">von 0 kcal</div></div>
+      <div class="ringcol">
+        <div class="ring">
+          <svg width="140" height="140" viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" fill="none" style="stroke:var(--track);" stroke-width="13"/><circle id="calRing" cx="56" cy="56" r="46" fill="none" style="stroke:var(--ink);" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 289.03"/></svg>
+          <div class="rc"><div class="big-num" id="calCurrent">0</div><div class="mono" style="font-size:10px;color:var(--muted);" id="calTarget">von 0 kcal</div></div>
+        </div>
+        <div class="mono" style="font-size:11px;color:var(--muted);text-align:center;" id="calRemaining">0 kcal offen</div>
       </div>
       <div class="mgrid">
         <div class="mcell"><span>EIWEISS</span><b id="mq-prot">0<i>/0</i></b><div class="mbar"><i id="mb-prot" style="background:var(--green);"></i></div></div>
@@ -359,7 +365,6 @@
         <div class="mcell"><span>BALLASTST.</span><b id="mq-fib">0<i>/0</i></b><div class="mbar"><i id="mb-fib" style="background:var(--violet);"></i></div></div>
       </div>
     </div>
-    <div class="mono" style="font-size:12px;color:var(--muted);text-align:center;margin:-4px 0 4px;" id="calRemaining">0 kcal offen</div>
     <div class="mono hidden" style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:6px;" id="tlToday"></div>
 
     <details class="frame col fold-values">
@@ -822,7 +827,10 @@
 <div id="scannerModal" class="hidden">
   <div style="padding:20px; color:#fff; display:flex; justify-content:space-between; align-items:center;">
     <span>Barcode scannen...</span>
-    <button class="btn" style="background:var(--pink);" onclick="closeScanner()">X</button>
+    <div style="display:flex;gap:8px;">
+      <button class="btn hidden" id="torchBtn" style="background:#27272a;color:#fff;border:1px solid #52525b;padding:0 14px;display:flex;align-items:center;gap:6px;" onclick="toggleTorch()" aria-label="Taschenlampe" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 6l2 5v9a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-9z"/><path d="M6 2h12v4H6zM12 13v3"/></svg><span id="torchTxt">LICHT</span></button>
+      <button class="btn" style="background:var(--pink);" onclick="closeScanner()" aria-label="Scanner schließen">X</button>
+    </div>
   </div>
   <div id="reader"></div>
 </div>
@@ -2099,7 +2107,7 @@ function calcAll() {
   if (tlT) { tlT.classList.toggle('hidden', !(S === 1 && T.training)); if (T.training) tlT.textContent = 'Training heute: ' + tlDayText(T.training); }
   const tlI = $('tlTargetInfo');
   if (tlI) { tlI.classList.toggle('hidden', !T.training); if (T.training) tlI.textContent = `Gesamtbedarf heute inkl. Training aus dem Trainingslog: +${T.training.kcal} kcal (${tlDayText(T.training)}).`; }
-  animLater(() => $('calRing').setAttribute('stroke-dasharray', `${(calPct * 289.03 / 100).toFixed(1)} 289.03`));
+  animLater(() => { $('calRing').setAttribute('stroke-dasharray', `${(calPct * 289.03 / 100).toFixed(1)} 289.03`); $('calRing').style.opacity = calPct > 0 ? 1 : 0; });
   $('calRing').style.stroke = calOver > Tv.cal * 0.05 ? 'var(--red)' : 'var(--ink)';
 
   [['prot', t.prot, Tv.prot], ['carb', t.carb, Tv.carbT], ['fat', t.fat, Tv.fatT], ['fib', t.fib, Tv.fiber]].forEach(([k, cur, tg]) => {
@@ -2159,10 +2167,18 @@ function renderWeekStrip() {
     c.className = 'wd' + (ds === today ? ' now' : '') + (!meals.length ? ' empty' : k > tg * 1.05 ? ' over' : ' ok');
     c.title = `${shortDate(ds)}: ${Math.round(k)} / ${tg} kcal`;
     const h = Math.round((meals.length ? Math.max(r, .06) : 0) * 100), w = c.querySelector('i');
-    const old = parseFloat(w.style.height) || 0;
+    const oldK = Number(c.dataset.k), added = ds === today && !fresh && !isNaN(oldK) ? k - oldK : 0;
+    c.dataset.k = k;
     animLater(() => {
       w.style.height = h + '%';
-      if (ds === today && !fresh && h > old) { c.classList.remove('slosh'); void c.offsetWidth; c.classList.add('slosh'); setTimeout(() => c.classList.remove('slosh'), 1600); }
+      if (added > 5) {
+        /* Welle umso stärker, je mehr kcal dazukommen: kleiner Snack schwappt leicht, große Mahlzeit stark */
+        const amp = Math.min(1, added / 900);
+        c.style.setProperty('--slosh-h', (6 + amp * 16).toFixed(1) + 'px');
+        c.style.setProperty('--slosh-t', (0.9 + amp * 1.3).toFixed(2) + 's');
+        c.classList.remove('slosh'); void c.offsetWidth; c.classList.add('slosh');
+        clearTimeout(c._sl); c._sl = setTimeout(() => c.classList.remove('slosh'), 2400);
+      }
     });
   });
 }
@@ -3189,12 +3205,34 @@ function startScanner() {
   html5QrCode = new Html5Qrcode('reader', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E] });
   html5QrCode.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 280, height: 140 } },
     code => { stopScanner().then(() => lookupBarcode(code)); }, () => {}
-  ).catch(() => {
+  ).then(() => {
+    /* Taschenlampe nur zeigen, wenn die Kamera eine hat */
+    try {
+      const tf = html5QrCode && html5QrCode.getRunningTrackCameraCapabilities().torchFeature();
+      $('torchBtn').classList.toggle('hidden', !(tf && tf.isSupported()));
+    } catch (e) { $('torchBtn').classList.add('hidden'); }
+  }).catch(() => {
     showDialog('Fehler', 'Kamera konnte nicht gestartet werden.', [{ text: 'OK', primary: true }]);
     $('scannerModal').classList.add('hidden');
   });
 }
+let torchOn = false;
+function setTorchUi(on) {
+  torchOn = on; const b = $('torchBtn'); if (!b) return;
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.style.background = on ? 'var(--lime)' : '#27272a'; b.style.color = on ? '#000' : '#fff';
+  $('torchTxt').textContent = on ? 'AN' : 'LICHT';
+}
+function toggleTorch() {
+  if (!html5QrCode) return;
+  try {
+    html5QrCode.getRunningTrackCameraCapabilities().torchFeature().apply(!torchOn)
+      .then(() => setTorchUi(!torchOn))
+      .catch(() => showToast('Taschenlampe geht auf diesem Gerät nicht'));
+  } catch (e) { showToast('Taschenlampe geht auf diesem Gerät nicht'); }
+}
 function stopScanner() {
+  setTorchUi(false); $('torchBtn').classList.add('hidden');
   const q = html5QrCode; html5QrCode = null;
   $('scannerModal').classList.add('hidden');
   if (!q) return Promise.resolve();
@@ -3295,21 +3333,31 @@ function dayBalance(ds, meals) {
   const st = Number(stepsLog[ds]) || 0;
   return dayTotals(meals).kcal - getTargets(st > 0 ? st : null, ds).cal;
 }
-/* Balken pro Tag (rot = drüber, grün = drunter, blass = aufgefüllter Tag) + Linie = laufende Summe */
+/* Bilanz-Diagramm: pro Tag ein Balken, wie viel über (nach oben, rot) oder unter (nach unten, grün) dem Tagesziel.
+   Die Mittellinie ist das Ziel. Blasse Balken = leere Tage, mit dem Median gerechnet. */
 function balanceChart(items) {
   if (items.length < 2) return '';
-  const W = 300, H = 120, P = 6, mid = H / 2;
-  let run = 0; const cum = items.map(d => run += d.v);
-  const mx = Math.max(1, ...items.map(d => Math.abs(d.v))), mc = Math.max(1, ...cum.map(Math.abs));
-  const bw = (W - 2 * P) / items.length;
+  const W = 320, H = 150, L = 40, R = 6, T = 10, B = 18;
+  const mx = Math.max(100, ...items.map(d => Math.abs(d.v)));
+  const step = mx > 1500 ? 1000 : mx > 600 ? 500 : mx > 250 ? 200 : 100, top = Math.ceil(mx / step) * step;
+  const mid = T + (H - T - B) / 2, Y = v => mid - v / top * ((H - T - B) / 2);
+  const bw = (W - L - R) / items.length;
+  const grid = [top, top / 2, 0, -top / 2, -top].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:${v === 0 ? 'var(--ink)' : 'var(--track)'}" stroke-width="${v === 0 ? 1.2 : 1}"/>` +
+    `<text x="${L - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end" font-size="8" font-family="JetBrains Mono, monospace" style="fill:var(--muted)">${v === 0 ? 'ZIEL' : (v > 0 ? '+' : '−') + Math.abs(v)}</text>`).join('');
   const bars = items.map((d, i) => {
-    const h = Math.abs(d.v) / mx * (mid - P);
-    return `<rect x="${(P + i * bw + bw * 0.15).toFixed(1)}" y="${(d.v > 0 ? mid - h : mid).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${Math.max(0.5, h).toFixed(1)}" style="fill:${d.v > 0 ? 'var(--red)' : 'var(--green)'};opacity:${d.fill ? 0.35 : 0.85}"/>`;
+    const y = Y(d.v), h = Math.abs(y - mid);
+    return `<rect x="${(L + i * bw + bw * 0.15).toFixed(1)}" y="${(d.v > 0 ? y : mid).toFixed(1)}" width="${Math.max(1, bw * 0.7).toFixed(1)}" height="${Math.max(0.8, h).toFixed(1)}" style="fill:${d.v > 0 ? 'var(--red)' : 'var(--green)'};opacity:${d.fill ? 0.3 : 0.9}"><title>${shortDate(d.ds)}: ${d.v > 0 ? '+' : '−'}${fmt(Math.abs(d.v))} kcal${d.fill ? ' (leerer Tag)' : ''}</title></rect>`;
   }).join('');
-  const line = cum.map((c, i) => `${(P + i * bw + bw / 2).toFixed(1)},${(mid - c / mc * (mid - P)).toFixed(1)}`).join(' ');
   const f = ds => ds.slice(8) + '.' + ds.slice(5, 7) + '.';
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:10px;"><line x1="${P}" x2="${W - P}" y1="${mid}" y2="${mid}" style="stroke:var(--line)" stroke-width="1"/>${bars}<polyline points="${line}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linejoin="round"/></svg>
-    <div class="row mono" style="font-size:11px;color:var(--muted);justify-content:space-between;"><span>${f(items[0].ds)}</span><span>Linie = Summe</span><span>${f(items[items.length - 1].ds)}</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:12px;" role="img" aria-label="Kalorien über oder unter dem Ziel pro Tag">${grid}${bars}
+    <text x="${L}" y="${H - 4}" font-size="8" font-family="JetBrains Mono, monospace" style="fill:var(--muted)">${f(items[0].ds)}</text>
+    <text x="${W - R}" y="${H - 4}" text-anchor="end" font-size="8" font-family="JetBrains Mono, monospace" style="fill:var(--muted)">${f(items[items.length - 1].ds)}</text></svg>
+    <div class="row mono" style="font-size:10px;color:var(--muted);gap:12px;flex-wrap:wrap;justify-content:flex-start;margin-top:6px;">
+      <span><i style="display:inline-block;width:9px;height:9px;background:var(--red);vertical-align:-1px;"></i> über dem Ziel</span>
+      <span><i style="display:inline-block;width:9px;height:9px;background:var(--green);vertical-align:-1px;"></i> unter dem Ziel</span>
+      <span><i style="display:inline-block;width:9px;height:9px;background:var(--green);opacity:.3;vertical-align:-1px;"></i> leerer Tag</span>
+    </div>
+    <div class="note" style="margin-top:6px;">Jeder Balken ist ein Tag. Er zeigt, wie viele kcal du an dem Tag über oder unter deinem Ziel warst. Die große Zahl oben ist alles zusammengezählt.</div>`;
 }
 function balanceHtml(items, chartDays) {
   items = items.slice().sort((a, b) => a.ds < b.ds ? -1 : 1);
