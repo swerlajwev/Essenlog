@@ -31,7 +31,7 @@
   .eyebrow{font-family:var(--font-m);font-size:11px;letter-spacing:.2em;color:var(--muted);}
   h1{margin:4px 0 0;font-size:30px;font-weight:600;letter-spacing:.02em;font-family:var(--font-d);}
 
-  .frame{position:relative;border:1px solid var(--line);padding:14px;background:#fff;margin-bottom:12px;}
+  .frame{position:relative;border:1px solid var(--line);padding:14px;background:var(--card);margin-bottom:12px;}
   .frame::before,.frame::after{content:"";position:absolute;width:12px;height:12px;}
   .frame::before{top:-1px;left:-1px;border-top:2px solid var(--ink);border-left:2px solid var(--ink);}
   .frame::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--ink);border-right:2px solid var(--ink);}
@@ -44,7 +44,7 @@
   .btn-group{display:flex; gap:8px;}
   .btn{height:44px;padding:0 16px;border:0;background:var(--lime);color:#000;font-family:var(--font-d);font-size:14px;font-weight:600;letter-spacing:.1em;cursor:pointer; touch-action: manipulation;}
   .btn:active{opacity:0.8;}
-  .btn-outline{background:#fff; border:1px solid var(--ink);}
+  .btn-outline{background:var(--card); color:var(--ink); border:1px solid var(--ink);}
   .btn-grey{background:var(--track);color:var(--ink);}
   .btn-sm{height:34px;font-size:12px;padding:0 12px;}
 
@@ -60,17 +60,17 @@
   .input-group input, .input-group select{padding:10px;border:1px solid var(--line);font-family:var(--font-b);font-size:16px;outline:none;width:100%;border-radius:0;background:var(--card);color:var(--ink);min-width:0;}
   .input-group input:focus, .input-group select:focus{border-color:var(--ink);}
 
-  #bottomNav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:80;padding-bottom:calc(var(--sab, 0px) + 12px);max-width:480px;margin:0 auto;}
+  #bottomNav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:80;padding-bottom:calc(var(--sab, 0px) + 12px);max-width:480px;margin:0 auto;}
   #bottomNav button{flex:1;background:none;border:none;padding:12px 0;font-family:var(--font-m);font-size:10px;letter-spacing:.1em;color:var(--muted);cursor:pointer; touch-action: manipulation;}
   #bottomNav button.active{color:var(--ink);font-weight:600;border-top:2px solid var(--ink);}
 
   .hidden{display:none !important;}
 
-  .topbar{position:sticky;top:0;background:#fff;z-index:50;padding:8px 0;margin:-8px 0 4px;}
+  .topbar{position:sticky;top:0;background:var(--bg);z-index:50;padding:8px 0;margin:-8px 0 4px;}
 
-  #modal, #sheet, #recipeModal, #shoppingModal {position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:100;display:flex;flex-direction:column;overflow-y:auto;}
+  #modal, #sheet, #recipeModal, #shoppingModal {position:fixed;top:0;left:0;right:0;bottom:0;background:var(--card);z-index:100;display:flex;flex-direction:column;overflow-y:auto;}
   #sheet{z-index:150;} #recipeModal{z-index:160;} #shoppingModal{z-index:170;}
-  #modal .header, #sheet .header, #recipeModal .header, #shoppingModal .header{padding:20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:10;gap:10px;}
+  #modal .header, #sheet .header, #recipeModal .header, #shoppingModal .header{padding:20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);z-index:10;gap:10px;}
   #modal .search-wrap{padding:10px 20px; display:flex; gap:10px; flex-direction:column;}
   #modal .search-input{width:100%;padding:12px;border:1px solid var(--line);font-size:16px;font-family:var(--font-b);outline:none;border-radius:0;}
   #modal .search-input:focus{border-color:var(--ink);}
@@ -86,13 +86,13 @@
   .topbar{padding-top:calc(8px + var(--sat));}
   #app{padding-bottom:calc(90px + var(--sab) + 12px);}
   .food-item{padding:12px;border-bottom:1px solid var(--track);cursor:pointer;display:flex;justify-content:space-between;gap:10px;}
-  .food-item:active{background:#f4f4f5;}
+  .food-item:active{background:var(--track);}
   .food-item .name{font-size:14px;font-weight:500;}
   .food-item .info{font-size:12px;color:var(--muted);font-family:var(--font-m);white-space:nowrap;}
   .list-title{font-family:var(--font-m);font-size:11px;letter-spacing:.2em;color:var(--muted);padding:12px 12px 4px;}
 
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
-  .chip{border:1px solid var(--ink);background:#fff;padding:8px 12px;font-family:var(--font-m);font-size:12px;cursor:pointer; touch-action: manipulation;}
+  .chip{border:1px solid var(--ink);background:var(--card);color:var(--ink);padding:8px 12px;font-family:var(--font-m);font-size:12px;cursor:pointer; touch-action: manipulation;}
   .chip:active{background:var(--lime);}
 
   .meal-item{display:flex;justify-content:space-between;padding:10px 14px;border:1px solid var(--line);margin-bottom:8px;align-items:center;gap:8px;}
@@ -149,11 +149,11 @@
   #reader {width:100%; flex:1;}
 
   #dialogOverlay, #emailOverlay, #stepsOverlay, #actOverlay {position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px; touch-action:none;}
-  #dialogBox, #emailBox, #stepsBox, #actBox {background:#fff; border-radius:12px; padding:20px; max-width:340px; width:100%; box-shadow:0 10px 25px rgba(0,0,0,0.3);}
+  #dialogBox, #emailBox, #stepsBox, #actBox {background:var(--card);color:var(--ink); border-radius:12px; padding:20px; max-width:340px; width:100%; box-shadow:0 10px 25px rgba(0,0,0,0.3);}
   #dialogTitle {margin:0 0 10px 0; font-family:var(--font-d); font-size:22px; color:var(--ink);}
   #dialogMessage {margin:0 0 20px 0; font-size:15px; line-height:1.5; color:var(--ink); white-space:pre-wrap;}
   .dialog-buttons {display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px;}
-  #emailBox input{width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:#fff;color:var(--ink);}
+  #emailBox input{width:100%;padding:10px;border:1px solid var(--line);font-size:16px;border-radius:0;background:var(--card);color:var(--ink);}
   [data-theme="dark"] #emailOverlay #emailBox, [data-theme="dark"] #emailBox input{background:#18181b !important;color:var(--ink);}
   .dialog-buttons button {height:40px; padding:0 20px; font-size:14px; touch-action:manipulation; cursor:pointer;}
 
@@ -171,7 +171,7 @@
 
   #blsWarn{background:var(--pink);color:#fff;padding:10px 14px;font-family:var(--font-m);font-size:11px;text-align:center;letter-spacing:.05em;}
 
-  .recipe-card { border:1px solid var(--line); padding:12px; margin-bottom:10px; background:#fff; }
+  .recipe-card { border:1px solid var(--line); padding:12px; margin-bottom:10px; background:var(--card); }
   .recipe-card .title { font-family:var(--font-d); font-size:16px; font-weight:600; margin-bottom:4px; }
   .recipe-card .meta { font-family:var(--font-m); font-size:11px; color:var(--muted); margin-bottom:8px; }
   .recipe-card .actions { display:flex; gap:6px; margin-top:8px; }
@@ -191,7 +191,7 @@
   .mealcard{border:1px solid var(--line);border-left:5px solid var(--mc);background:var(--mt);margin-bottom:10px;padding-bottom:1px;}
   .mealcard .mh{display:flex;justify-content:space-between;align-items:baseline;padding:8px 12px;font-family:var(--font-m);font-size:11px;letter-spacing:.12em;font-weight:600;}
   .mealcard .mh b{font-family:var(--font-d);font-size:15px;letter-spacing:.04em;color:var(--mc);}
-  .mealcard .meal-item{margin:0 8px 8px;background:#fff;}
+  .mealcard .meal-item{margin:0 8px 8px;background:var(--card);}
   .mc-breakfast{--mc:#d97706;--mt:rgba(245,158,11,.12);}
   .mc-lunch{--mc:#0284c7;--mt:rgba(56,189,248,.12);}
   .mc-dinner{--mc:#7c3aed;--mt:rgba(139,92,246,.10);}
@@ -361,6 +361,10 @@
     <div class="frame col">
       <span class="eyebrow">DURCHSCHNITT ALLER TAGE</span>
       <div class="stat-grid" id="histSummary"></div>
+    </div>
+    <div class="frame col">
+      <span class="eyebrow">KALORIEN-BILANZ GESAMT</span>
+      <div id="histBalance"></div>
     </div>
     <div class="frame col">
       <span class="eyebrow">ALLE TAGE</span>
@@ -629,7 +633,7 @@
         <div class="input-group" style="margin:0;"><label>NATRIUM (mg)</label><input type="number" step="1" id="m_natrium" oninput="syncNaCl('na')"></div>
         <div class="input-group" style="margin:0;"><label>GEWICHT / STÜCK (G)</label><input type="number" step="0.1" id="m_piece" placeholder="z.B. 50"></div>
       </div>
-      <details style="margin-bottom:15px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:15px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">FETTSÄUREN-DETAILS (OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>CHOLESTERIN (mg)</label><input type="number" step="0.01" id="m_cholesterol"></div>
@@ -639,7 +643,7 @@
           <div class="input-group" style="margin:0;"><label>OMEGA-6 (g)</label><input type="number" step="0.01" id="m_omega6"></div>
         </div>
       </details>
-      <details style="margin-bottom:15px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:15px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">KOHLENHYDRATE-DETAILS (OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>STÄRKE (g)</label><input type="number" step="0.01" id="m_starch"></div>
@@ -649,7 +653,7 @@
           <div class="input-group" style="margin:0;"><label>SACCHAROSE (g)</label><input type="number" step="0.01" id="m_sucrose"></div>
         </div>
       </details>
-      <details style="margin-bottom:15px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:15px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">BALLASTSTOFFE &amp; VITAMIN A (OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>BALLASTSTOFFE LÖSLICH (g)</label><input type="number" step="0.01" id="m_fiberSol"></div>
@@ -659,7 +663,7 @@
           <div class="input-group" style="margin:0;"><label>NIACIN-ÄQUIVALENT (mg NE)</label><input type="number" step="0.01" id="m_niacinNE"></div>
         </div>
       </details>
-      <details style="margin-bottom:15px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:15px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">VITAMINE (OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>VIT A (µg)</label><input type="number" step="0.01" id="m_vitA"></div>
@@ -677,7 +681,7 @@
           <div class="input-group" style="margin:0;"><label>VIT C (mg)</label><input type="number" step="0.01" id="m_vitC"></div>
         </div>
       </details>
-      <details style="margin-bottom:15px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:15px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">MINERALSTOFFE (OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>CHLORID (mg)</label><input type="number" step="0.01" id="m_chlorid"></div>
@@ -695,7 +699,7 @@
           <div class="input-group" style="margin:0;"><label>MOLYBDÄN (µg)</label><input type="number" step="0.01" id="m_molybdan"></div>
         </div>
       </details>
-      <details style="margin-bottom:15px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:15px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">FETTSÄUREN OMEGA (OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>OMEGA-3 (g)</label><input type="number" step="0.001" id="m_omega3"></div>
@@ -703,7 +707,7 @@
           <div class="input-group" style="margin:0;"><label>DHA (g)</label><input type="number" step="0.001" id="m_dha"></div>
         </div>
       </details>
-      <details style="margin-bottom:15px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:15px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">AMINOSÄUREN (mg, OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>HISTIDIN</label><input type="number" step="0.01" id="m_his"></div>
@@ -718,7 +722,7 @@
           <div class="input-group" style="margin:0;"><label>GLUTAMIN</label><input type="number" step="0.01" id="m_gln"></div>
         </div>
       </details>
-      <details style="margin-bottom:20px;background:#f4f4f5;padding:10px;">
+      <details style="margin-bottom:20px;background:var(--track);padding:10px;">
         <summary class="eyebrow" style="cursor:pointer;font-weight:600;color:var(--ink);">SONSTIGES (OPTIONAL)</summary>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="input-group" style="margin:0;"><label>KOFFEIN (mg)</label><input type="number" step="0.01" id="m_caffeine"></div>
@@ -837,7 +841,7 @@ const MEAL_RE = /^essenlog_meals_(\d{4}-\d{2}-\d{2})$/;
 const $m = id => document.getElementById(id);
 const escM = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsSet = (k, v) => { if (MEAL_RE.test(k)) window.mealsRev++; try { localStorage.setItem(k, v); } catch (e) {} };
 const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const toast = m => { if (window.showToast) window.showToast(m); };
 const getDirty = () => parse(lsGet(P + 'sync_dirty') || '[]') || [];
@@ -1181,6 +1185,8 @@ onAuthStateChanged(auth, user => {
 </script>
 
 <script>
+var mealsRev = 0; /* zählt hoch, sobald Mahlzeiten gespeichert werden (für Zwischenspeicher) */
+const DAY_RE = /^essenlog_meals_(\d{4}-\d{2}-\d{2})$/;
 /* ================= Helpers ================= */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1197,7 +1203,7 @@ function markDirty(key) {
   } catch (e) {}
   if (window.scheduleSync) window.scheduleSync();
 }
-function jset(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); markDirty(key); } catch (e) { showDialog('Fehler', 'Speichern fehlgeschlagen (Speicher voll?).', [{ text: 'OK', primary: true }]); } }
+function jset(key, val) { if (DAY_RE.test(key)) mealsRev++; try { localStorage.setItem(key, JSON.stringify(val)); markDirty(key); } catch (e) { showDialog('Fehler', 'Speichern fehlgeschlagen (Speicher voll?).', [{ text: 'OK', primary: true }]); } }
 function fmt(v) {
   if (v == null || isNaN(v)) return '0';
   const a = Math.abs(v);
@@ -1607,9 +1613,18 @@ function twSlide(commit) {
     { text: 'Speichern', primary: true, action: commitPlan }
   ]);
 }
+let tdPrev;
 function tdSlide(commit) {
+  if (tdPrev === undefined) tdPrev = profile.targetDate;
   profile.targetDate = addDays(Number($('tdSlider').value));
-  commit ? commitPlan() : calcAll();
+  calcAll();
+  if (!commit) return;
+  const prev = tdPrev; tdPrev = undefined;
+  if (prev === profile.targetDate) { commitPlan(); return; }
+  showDialog('Ziel speichern?', `Neues Zieldatum: ${fmtDateLong(profile.targetDate)}`, [
+    { text: 'Abbrechen', action: () => { profile.targetDate = prev; refresh(); } },
+    { text: 'Speichern', primary: true, action: commitPlan }
+  ]);
 }
 function clearPlan() { profile.targetWeight = null; profile.targetDate = null; commitPlan(); }
 function commitPlan() { jset('essenlog_profile', profile); refresh(); }
@@ -1830,19 +1845,34 @@ function weekData(off) {
 }
 const median = a => { const x = a.slice().sort((p, q) => p - q), m = x.length >> 1; return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; };
 /* Leere vergangene Tage (ab dem ersten Eintrag) zählen in der Wochenansicht mit dem Median der letzten 28 eingetragenen Tage */
-function weekFill() {
-  const logged = Object.keys(localStorage).map(k => (k.match(/^essenlog_meals_(\d{4}-\d\d-\d\d)$/) || [])[1])
+/* Leere vergangene Tage (ab dem ersten Eintrag) zählen überall mit dem Median der letzten 28 eingetragenen Tage
+   (Übersicht Woche, Verlauf Woche und Verlauf gesamt). Zwischengespeichert, bis sich Mahlzeiten ändern. */
+let fillCache = null;
+function fillBase() {
+  const key = today + '|' + localStorage.length + '|' + mealsRev;
+  if (fillCache && fillCache.key === key) return fillCache.val;
+  const logged = Object.keys(localStorage).map(k => (k.match(DAY_RE) || [])[1])
     .filter(ds => ds && ds < today && loadMeals(ds).length).sort();
-  const empty = logged.length ? weekData(0).days.filter(d => d.ds < today && d.ds > logged[0] && !d.meals.length).length : 0;
-  if (!empty) return { empty: 0, meals: [] };
-  const sums = logged.slice(-28).map(ds => {
-    const t = {};
-    loadMeals(ds).forEach(m => Object.keys(m.n).forEach(k => { if (typeof m.n[k] === 'number') t[k] = (t[k] || 0) + m.n[k] * m.grams / 100; }));
-    return t;
-  });
-  const n = {};
-  new Set(sums.flatMap(Object.keys)).forEach(k => n[k] = median(sums.filter(t => k in t).map(t => t[k])));
-  return { empty, meals: Array.from({ length: empty }, () => ({ grams: 100, n })) };
+  let val = { first: null, meal: null };
+  if (logged.length) {
+    const sums = logged.slice(-28).map(ds => {
+      const t = {};
+      loadMeals(ds).forEach(m => Object.keys(m.n).forEach(k => { if (typeof m.n[k] === 'number') t[k] = (t[k] || 0) + m.n[k] * m.grams / 100; }));
+      return t;
+    });
+    const n = {};
+    new Set(sums.flatMap(Object.keys)).forEach(k => n[k] = median(sums.filter(t => k in t).map(t => t[k])));
+    val = { first: logged[0], meal: { grams: 100, n } };
+  }
+  fillCache = { key, val };
+  return val;
+}
+/* ist dieser Tag ein leerer Tag, der aufgefüllt wird? */
+const isFillDay = (ds, meals) => { const b = fillBase(); return !!(b.first && ds < today && ds > b.first && !meals.length); };
+function weekFill() {
+  const b = fillBase();
+  const empty = weekData(0).days.filter(d => isFillDay(d.ds, d.meals)).length;
+  return empty ? { empty, meals: Array.from({ length: empty }, () => b.meal) } : { empty: 0, meals: [] };
 }
 const viewMeals = () => viewMode === 'week' ? weekData(0).all.concat(weekFill().meals) : todayMeals;
 const microScale = () => viewMode === 'week' ? weekData(0).days.length : 1;
@@ -3021,18 +3051,35 @@ async function lookupBarcode(code) {
 }
 
 /* ================= Verlauf ================= */
+/* Kalorien-Bilanz: abgeschlossene Tage mit Einträgen, jeweils gegen das Ziel dieses Tages */
+function dayBalance(ds, meals) {
+  const st = Number(stepsLog[ds]) || 0;
+  return dayTotals(meals).kcal - getTargets(st > 0 ? st : null, ds).cal;
+}
+function balanceHtml(list) {
+  if (!list.length) return '<div class="note">Noch kein abgeschlossener Tag (heute zählt erst ab morgen).</div>';
+  const sum = list.reduce((a, d) => a + d, 0), over = list.filter(d => d > 0).length;
+  const kg = (Math.abs(sum) / 7700).toFixed(2).replace('.', ',');
+  const big = `<div style="font-family:var(--font-d);font-size:24px;font-weight:600;color:${sum > 0 ? 'var(--red)' : 'var(--green)'};">${sum > 0 ? '+' : '−'}${fmt(Math.abs(sum))} kcal</div>`;
+  return big + `<div>${sum > 0 ? 'zu viel' : 'unter dem Ziel'}, entspricht ca. <b>${kg} kg</b> ${sum > 0 ? 'mehr' : 'weniger'}</div>` +
+    `<div class="note" style="margin-top:4px;">${over} von ${list.length} ${list.length === 1 ? 'Tag' : 'Tagen'} über dem Ziel · Ø ${sum / list.length > 0 ? '+' : '−'}${fmt(Math.abs(sum / list.length))} kcal pro Tag. Heute zählt erst ab morgen.</div>`;
+}
 function renderWeekRecap() {
-  const wk = weekData(histWeekOff), dates = wk.dates, n = wk.withMeals.length;
+  const wk = weekData(histWeekOff), dates = wk.dates;
+  const fillD = wk.days.filter(d => isFillDay(d.ds, d.meals)).map(d => ({ ds: d.ds, meals: [fillBase().meal], fill: true }));
+  const counted = wk.withMeals.concat(fillD).sort((a, b) => a.ds < b.ds ? -1 : 1), n = counted.length;
   const lbl = `${fmtDateLong(dates[0]).slice(0, 5)} – ${fmtDateLong(dates[6]).slice(0, 5)}.${dates[6].slice(0, 4)}`;
   const nav = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;"><button class="btn btn-outline" onclick="histWeekNav(-1)">‹</button><b>${histWeekOff === 0 ? 'DIESE WOCHE' : lbl}</b><button class="btn btn-outline" onclick="histWeekNav(1)" ${histWeekOff >= 0 ? 'disabled style="opacity:.3"' : ''}>›</button></div>`;
   let h = nav + (histWeekOff === 0 ? `<div class="note" style="margin-bottom:8px;">${lbl}</div>` : '');
   if (!n) { $('histWeekWrap').innerHTML = h + '<div class="frame col"><div class="note">Keine Einträge in dieser Woche.</div></div>'; return; }
   const T = getTargets(todaySteps());
-  const per = wk.withMeals.map(d => ({ ds: d.ds, t: dayTotals(d.meals) }));
+  const per = counted.map(d => ({ ds: d.ds, t: dayTotals(d.meals), fill: d.fill }));
+  const fillNote = fillD.length ? `<div class="note" style="margin-top:4px;">${fillD.length} ${fillD.length === 1 ? 'leerer Tag zählt' : 'leere Tage zählen'} mit dem Median deiner eingetragenen Tage.</div>` : '';
   const avg = k => per.reduce((a, d) => a + d.t[k], 0) / n;
   const row = (l, v, tg, u) => `<div class="vrow" style="display:flex;justify-content:space-between;padding:4px 0;"><span>${l}</span><b>Ø ${fmt(v)} ${u}</b><span class="note">Ziel ${fmt(tg)}</span></div>`;
-  h += `<div class="frame col"><span class="eyebrow">Ø PRO TAG (${n} ${n === 1 ? 'Tag' : 'Tage'} mit Einträgen)</span>` +
-    row('Kalorien', avg('kcal'), T.cal, 'kcal') + row('Fett', avg('fat'), T.fatT, 'g') + row('Kohlenhydrate', avg('carb'), T.carbT, 'g') + row('Protein', avg('prot'), T.prot, 'g') + '</div>';
+  h += `<div class="frame col"><span class="eyebrow">Ø PRO TAG (${n} ${n === 1 ? 'Tag' : 'Tage'})</span>` +
+    row('Kalorien', avg('kcal'), T.cal, 'kcal') + row('Fett', avg('fat'), T.fatT, 'g') + row('Kohlenhydrate', avg('carb'), T.carbT, 'g') + row('Protein', avg('prot'), T.prot, 'g') + fillNote + '</div>';
+  h += `<div class="frame col"><span class="eyebrow">KALORIEN-BILANZ DER WOCHE</span>${balanceHtml(counted.filter(d => d.ds < today).map(d => dayBalance(d.ds, d.meals)))}${fillNote}</div>`;
   // Top 5
   const foods = {};
   wk.all.forEach(m => {
@@ -3046,13 +3093,14 @@ function renderWeekRecap() {
   h += `<div class="frame col"><span class="eyebrow">TOP 5 NACH KALORIEN</span>${top('kcal', 'kcal')}</div>`;
   h += `<div class="frame col"><span class="eyebrow">TOP 5 NACH PROTEIN</span>${top('prot', 'g')}</div>`;
   // bester/schlechtester Tag
-  const dev = per.map(d => ({ ds: d.ds, k: d.t.kcal, d: Math.abs(d.t.kcal - T.cal) })).sort((a, b) => a.d - b.d);
+  const real = per.filter(d => !d.fill);
+  const dev = real.map(d => ({ ds: d.ds, k: d.t.kcal, d: Math.abs(d.t.kcal - T.cal) })).sort((a, b) => a.d - b.d);
   const dl = x => new Date(x.ds + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
-  const pd = per.filter(d => d.t.prot >= T.prot).length;
+  const pd = real.filter(d => d.t.prot >= T.prot).length;
   h += `<div class="frame col"><span class="eyebrow">BESTER & SCHLECHTESTER TAG</span>
     <div>Am nächsten am Ziel: <b>${dl(dev[0])}</b> <span class="note">(${fmt(dev[0].k)} kcal)</span></div>` +
     (dev.length > 1 ? `<div>Am weitesten weg: <b>${dl(dev[dev.length - 1])}</b> <span class="note">(${fmt(dev[dev.length - 1].k)} kcal)</span></div>` : '') +
-    `<div style="margin-top:6px;">Proteinziel erreicht: <b>${pd} von ${n} Tagen</b></div></div>`;
+    `<div style="margin-top:6px;">Proteinziel erreicht: <b>${pd} von ${real.length} Tagen</b></div></div>`;
   // Lücken (Wochenebene: Summe vs. Referenz × Anzahl Tage mit Einträgen)
   const st = microState(dayTotals(wk.all), n).filter(r => !r.nodata).sort((a, b) => a.pct - b.pct).slice(0, 5);
   h += `<div class="frame col"><span class="eyebrow">GRÖSSTE LÜCKEN DER WOCHE</span>` + (st.map(r => `<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>${esc(r.x.label)}</span><b style="color:${r.pct < 0.5 ? 'var(--red)' : 'inherit'}">${Math.round(r.pct * 100)} %</b></div>`).join('') || '<div class="note">Keine Daten.</div>') + '</div>';
@@ -3074,7 +3122,7 @@ function renderHistory() {
 
   const line = (label, cur, tgt, unit, color) => `<div class="dr-line"><span>${label}</span><div class="bar"><i style="width:${tgt > 0 ? Math.min(100, cur / tgt * 100) : 0}%;background:${color};"></i></div><b>${Math.round(cur)} / ${tgt} ${unit}</b></div>`;
   let rows = '', sumK = 0, sumP = 0, cnt = 0, sumS = 0, cntS = 0, lastMonth = '';
-  const gapAcc = {}; let gapDays = 0;
+  const gapAcc = {}; let gapDays = 0; const bal = [];
   const yest = new Date(); yest.setDate(yest.getDate() - 1); const yesterdayStr = dstr(yest);
   days.forEach(ds => {
     const meals = ds === today ? todayMeals : loadMeals(ds);
@@ -3084,6 +3132,7 @@ function renderHistory() {
     const d = new Date(ds + 'T12:00:00'), t = dayTotals(meals);
     if (st > 0) { sumS += st; cntS++; }
     if (meals.length) { sumK += t.kcal; sumP += t.prot; cnt++; gapDays++; }
+    if (meals.length && ds < today) bal.push(t.kcal - T.cal);
     if (meals.length) microState(t).forEach(r => { if (!r.nodata) { const a = gapAcc[r.x.k] || (gapAcc[r.x.k] = { x: r.x, sum: 0, n: 0 }); a.sum += Math.min(r.pct, 2); a.n++; } });
     const month = d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }).toUpperCase();
     if (month !== lastMonth) { rows += `<div class="month">${month}</div>`; lastMonth = month; }
@@ -3097,12 +3146,26 @@ function renderHistory() {
       ${T.training ? `<div class="note" style="margin-top:2px;">Training: ${esc(tlDayText(T.training))}</div>` : ''}
       </div><div class="hist-edit hidden" id="hist-edit-${ds}"></div></div>`;
   });
+  /* leere Tage zwischen erstem Eintrag und gestern mit dem Median mitrechnen */
+  let fillN = 0;
+  const fb = fillBase();
+  if (fb.first) {
+    const ft = dayTotals([fb.meal]);
+    for (let ds = fb.first; ds < today; ds = dstr(new Date(Date.parse(ds + 'T12:00:00') + 864e5))) {
+      if (loadMeals(ds).length) continue;
+      fillN++; sumK += ft.kcal; sumP += ft.prot;
+      bal.push(dayBalance(ds, [fb.meal]));
+    }
+  }
   $('histRows').innerHTML = rows || '<div class="note" style="text-align:center;padding:20px 0;">Noch keine Einträge.</div>';
   $('histSummary').innerHTML = `
     <div class="stat"><span class="eyebrow">TAGE ERFASST</span><b>${cnt}</b></div>
-    <div class="stat"><span class="eyebrow">Ø KALORIEN</span><b>${cnt ? Math.round(sumK / cnt) + ' kcal' : '–'}</b></div>
-    <div class="stat"><span class="eyebrow">Ø EIWEISS</span><b>${cnt ? Math.round(sumP / cnt) + ' g' : '–'}</b></div>
+    <div class="stat"><span class="eyebrow">Ø KALORIEN</span><b>${cnt ? Math.round(sumK / (cnt + fillN)) + ' kcal' : '–'}</b></div>
+    <div class="stat"><span class="eyebrow">Ø EIWEISS</span><b>${cnt ? Math.round(sumP / (cnt + fillN)) + ' g' : '–'}</b></div>
     <div class="stat"><span class="eyebrow">Ø SCHRITTE</span><b>${cntS ? Math.round(sumS / cntS).toLocaleString('de-DE') : '–'}</b></div>`;
+  const fillTxt = fillN ? `<div class="note" style="grid-column:1/-1;">${fillN} ${fillN === 1 ? 'leerer Tag zählt' : 'leere Tage zählen'} mit dem Median deiner eingetragenen Tage.</div>` : '';
+  $('histSummary').insertAdjacentHTML('beforeend', fillTxt);
+  if ($('histBalance')) $('histBalance').innerHTML = balanceHtml(bal) + fillTxt.replace(' style="grid-column:1/-1;"', '');
 
   const pts = Object.keys(weights).sort().map(d => ({ d, v: weights[d] }));
   if (pts.length < 2) {

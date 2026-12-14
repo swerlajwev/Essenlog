@@ -4,7 +4,8 @@
 - Immer auf **Deutsch**, locker/informell antworten, kurz halten.
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v24`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v36`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -23,6 +24,11 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Wochenansicht: Übersicht Tag|Woche (Mo–heute, Limit = Tagesziel × 7 fix, Referenzen × Anzahl Tage), Verlauf Tag|Woche mit Rückblick (Ø/Tag, Top 5 kcal/Protein, bester/schlechtester Tag, Protein-Tage, Lücken, Wochen-Navigation).
 
 ## Features
+- Aktivitäten (Vorlagen + Dauer, kcal geschätzt, Schalter „zählt zum Limit"), jeder vergangene Tag behält sein damaliges Kalorienziel (`dayTargets`).
+- Leere vergangene Tage ab dem ersten Eintrag zählen überall (Übersicht Woche, Verlauf Woche/gesamt, Bilanz) mit dem Median der letzten 28 eingetragenen Tage (`fillBase`/`isFillDay`, zwischengespeichert über `mealsRev`). Bester/schlechtester Tag und Protein-Tage nur echte Tage. Training zählt im Wochenziel nur an vergangenen Tagen.
+- Kalorien-Bilanz im Verlauf (Woche und gesamt): Summe kcal über/unter Tagesziel, nur abgeschlossene Tage, in kg (7700 kcal/kg).
+- Gewichtsziel- und Zieldatum-Regler fragen vor dem Speichern nach.
+- Dark Mode: Hintergründe immer über `var(--card)`/`var(--bg)`/`var(--track)`, keine festen Farben.
 Wochen- und Tagesansicht, Mahlzeiten (Frühstück/Mittag/Abend/Snack), aufklappbare Nährwert-Details pro Eintrag, Verschieben per Maus-Drag&Drop (PC) bzw. „Verschieben nach"-Knöpfen (Handy), Supplements als eigene Lebensmittel (Ashwagandha, Pre-Workout), Barcode-Scan, Gewichtsziel-Planer mit Reglern, Prognose.
 
 ## Erfahrungen / Fallen
