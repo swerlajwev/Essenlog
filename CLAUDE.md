@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v39`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v40`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -35,6 +35,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - „Von gestern übernehmen": Mahlzeit-Chip klappt die Einträge von gestern auf, jeder einzeln per „+" (mit Rückgängig) oder „Alle" (mit Nachfrage); schon übernommene (gleiche id + Menge in derselben Mahlzeit) werden ausgeblendet (`copyLeft`).
 - Favoriten in der Suche (leeres Suchfeld): Top 8 der letzten 60 Tage (mind. 3×), Menge = lastGrams sonst Median; „+" trägt sofort ein (`favorites`/`favAdd`).
 - Verlauf hat TAG | WOCHE | MONAT; Monat nutzt `renderWeekRecap` mit `periodData(monthDates(off))` plus Gewicht des Monats.
+- Design „E" (Übersicht, v40): Knopfreihe + HINZUFÜGEN links, dann Scan/Schritte/Aktivität; Streifen „Letzte 7 Tage" (`renderWeekStrip`, Klassen ok/over/empty/now); Ringkarte klein links + 4 Makros rechts (`mq-*`/`mb-*`); restliche Tageswerte in zuklappbarem `details.fold-values`; Mahlzeiten mit dünnem Farbstrich; Prognose-Rahmen getönt (`.frame.tint`); Taskleiste nur Text, aktiver Tab mit Lime-Glow (`#bottomNav button.active::before`). Entwürfe liegen im Design-Canvas „Essenlog Design-Entwürfe".
 - Dark Mode: Hintergründe immer über `var(--card)`/`var(--bg)`/`var(--track)`, keine festen Farben.
 Wochen- und Tagesansicht, Mahlzeiten (Frühstück/Mittag/Abend/Snack), aufklappbare Nährwert-Details pro Eintrag, Verschieben per Maus-Drag&Drop (PC) bzw. „Verschieben nach"-Knöpfen (Handy), Supplements als eigene Lebensmittel (Ashwagandha, Pre-Workout), Barcode-Scan, Gewichtsziel-Planer mit Reglern, Prognose.
 

@@ -62,7 +62,9 @@
 
   #bottomNav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:80;padding-bottom:calc(var(--sab, 0px) + 12px);max-width:480px;margin:0 auto;}
   #bottomNav button{flex:1;background:none;border:none;padding:12px 0;font-family:var(--font-m);font-size:10px;letter-spacing:.1em;color:var(--muted);cursor:pointer; touch-action: manipulation;}
-  #bottomNav button.active{color:var(--ink);font-weight:600;border-top:2px solid var(--ink);}
+  #bottomNav button{position:relative;}
+  #bottomNav button.active{color:var(--ink);font-weight:700;text-shadow:0 0 10px rgba(163,230,53,.9);}
+  #bottomNav button.active::before{content:"";position:absolute;top:-1px;left:12%;right:12%;height:3px;background:var(--lime);box-shadow:0 0 14px 3px rgba(163,230,53,.8);}
 
   .hidden{display:none !important;}
 
@@ -188,10 +190,10 @@
   .mini .eyebrow{font-size:9px;letter-spacing:.1em;}
   .mini b{display:block;font-family:var(--font-d);font-size:15px;font-weight:600;}
   .split{display:flex;height:12px;background:var(--track);overflow:hidden;}
-  .mealcard{border:1px solid var(--line);border-left:5px solid var(--mc);background:var(--mt);margin-bottom:10px;padding-bottom:1px;}
-  .mealcard .mh{display:flex;justify-content:space-between;align-items:baseline;padding:8px 12px;font-family:var(--font-m);font-size:11px;letter-spacing:.12em;font-weight:600;}
+  .mealcard{border:0;border-left:3px solid var(--mc);background:none;margin-bottom:12px;padding:0 0 1px 10px;}
+  .mealcard .mh{display:flex;justify-content:space-between;align-items:baseline;padding:2px 0 6px;font-family:var(--font-m);font-size:11px;letter-spacing:.12em;font-weight:600;}
   .mealcard .mh b{font-family:var(--font-d);font-size:15px;letter-spacing:.04em;color:var(--mc);}
-  .mealcard .meal-item{margin:0 8px 8px;background:var(--card);}
+  .mealcard .meal-item{margin:0 0 6px;background:var(--card);border:1px solid var(--track);}
   .mc-breakfast{--mc:#d97706;--mt:rgba(245,158,11,.12);}
   .mc-lunch{--mc:#0284c7;--mt:rgba(56,189,248,.12);}
   .mc-dinner{--mc:#7c3aed;--mt:rgba(139,92,246,.10);}
@@ -200,6 +202,32 @@
 
   /* ===== Übersicht: Eiweiß-Kreis + Einzelbalken ===== */
   .ringcard{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;}
+  .ringcard2{display:flex;align-items:center;gap:14px;}
+  .ringcard2 .ring{width:112px;height:112px;}
+  .ringcard2 .big-num{font-family:var(--font-d);font-size:26px;font-weight:600;line-height:1;}
+  .mgrid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;}
+  .mcell span{font-family:var(--font-m);font-size:10px;letter-spacing:.08em;color:var(--muted);}
+  .mcell b{display:block;font-family:var(--font-m);font-size:14px;font-weight:700;}
+  .mcell b i{font-style:normal;font-weight:400;color:var(--muted);}
+  .mbar{height:6px;background:var(--track);margin-top:4px;}
+  .mbar i{display:block;height:6px;width:0;transition:width .4s ease;}
+  .mbar i.over{background:var(--red) !important;}
+  .wstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+  .wd{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .wd .wb{width:100%;height:36px;background:var(--track);display:flex;align-items:flex-end;}
+  .wd .wb i{display:block;width:100%;background:var(--lime);}
+  .wd.over .wb i{background:var(--red);}
+  .wd.now .wb{outline:2px solid var(--ink);outline-offset:1px;}
+  .wd.now .wb i{background:var(--ink);}
+  [data-theme="dark"] .wd.now .wb i{background:var(--lime);}
+  .wd span{font-family:var(--font-m);font-size:10px;color:var(--muted);}
+  .wd.now span{color:var(--ink);font-weight:700;}
+  .frame.tint{background:var(--lime-tint) !important;}
+  [data-theme="dark"] .frame.tint{background:var(--lime-tint) !important;}
+  details.fold-values summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;}
+  details.fold-values summary::-webkit-details-marker{display:none;}
+  details.fold-values summary::after{content:"▼";color:var(--ink);font-size:11px;}
+  details.fold-values[open] summary::after{content:"▲";}
   .ring.big{width:160px;height:160px;}
   .ring.big svg{width:160px;height:160px;}
   #calRing{transition:stroke-dasharray .4s ease;}
@@ -296,28 +324,39 @@
       <div><div class="eyebrow" id="todayDate">HEUTE</div><h1 class="display">ÜBERSICHT</h1></div>
       <div id="checkList" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-left:auto;"></div>
       <div class="btn-group" style="width:100%;">
-        <button class="btn btn-outline" id="actBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;" onclick="openAct()" aria-label="Aktivität eintragen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 9.6 8.2 10.4 6.2 7.6" stroke="currentColor"/><circle cx="15.8" cy="3.9" r="2.1" fill="currentColor" stroke="none"/><path d="M13.6 8.6 10.6 13.8" stroke-width="3.4"/><path d="M10.6 13.8 14.6 16.4 13.4 21.2"/><path d="M10.6 13.8 7 15.4 3.8 19.6"/><path d="M13.2 9.4 17.6 11.8 20.4 9.6"/></svg></button>
-        <button class="btn btn-outline" id="stepBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="openSteps()" aria-label="Schritte eintragen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span id="stepBtnTxt" class="mono" style="font-size:11px;"></span></button>
+        <button class="btn" style="flex:1;padding:0 14px;text-align:left;" onclick="openModal()">+ HINZUFÜGEN</button>
         <button class="btn btn-outline" style="padding: 0 12px; display: flex; align-items: center; justify-content: center;" onclick="startScanner()" aria-label="Barcode scannen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><line x1="7" y1="12" x2="17" y2="12"></line></svg></button>
-        <button class="btn" style="flex:1;padding:0 12px;" onclick="openModal()">+ HINZUFÜGEN</button>
+        <button class="btn btn-outline" id="stepBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="openSteps()" aria-label="Schritte eintragen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span id="stepBtnTxt" class="mono" style="font-size:11px;"></span></button>
+        <button class="btn btn-outline" id="actBtn" style="padding:0 10px;display:flex;align-items:center;justify-content:center;" onclick="openAct()" aria-label="Aktivität eintragen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 9.6 8.2 10.4 6.2 7.6" stroke="currentColor"/><circle cx="15.8" cy="3.9" r="2.1" fill="currentColor" stroke="none"/><path d="M13.6 8.6 10.6 13.8" stroke-width="3.4"/><path d="M10.6 13.8 14.6 16.4 13.4 21.2"/><path d="M10.6 13.8 7 15.4 3.8 19.6"/><path d="M13.2 9.4 17.6 11.8 20.4 9.6"/></svg></button>
       </div>
     </div>
 
     <div class="btn-group" style="width:100%;margin-bottom:6px;"><button class="btn" data-vm="day" onclick="setViewMode('day')" style="flex:1;">TAG</button><button class="btn btn-outline" data-vm="week" onclick="setViewMode('week')" style="flex:1;">WOCHE</button></div>
     <div class="note hidden" id="weekInfo" style="margin-bottom:8px;"></div>
 
-    <div class="ringcard">
-      <div class="ring big">
-        <svg width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="68" fill="none" style="stroke:var(--track);" stroke-width="20"/><circle id="calRing" cx="80" cy="80" r="68" fill="none" style="stroke:var(--ink);" stroke-width="20" stroke-linecap="round" stroke-dasharray="0 427.26"/></svg>
-        <div class="rc"><span class="eyebrow">KALORIEN</span><div class="big-num" id="calCurrent">0</div><div class="mono" style="font-size:11px;color:var(--muted);" id="calTarget">von 0 kcal</div></div>
-      </div>
-      <div class="mono" style="font-size:12px;color:var(--muted);" id="calRemaining">0 kcal offen</div>
-      <div class="mono hidden" style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px;" id="tlToday"></div>
+    <div class="frame col" id="weekStripFrame">
+      <span class="eyebrow">LETZTE 7 TAGE</span>
+      <div class="wstrip" id="weekStrip"></div>
     </div>
 
-    <div class="frame col">
-      <span class="eyebrow" id="valuesTitle">TAGESWERTE</span>
-      <div class="vlist">
+    <div class="frame ringcard2">
+      <div class="ring">
+        <svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" fill="none" style="stroke:var(--track);" stroke-width="14"/><circle id="calRing" cx="56" cy="56" r="46" fill="none" style="stroke:var(--ink);" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 289.03"/></svg>
+        <div class="rc"><div class="big-num" id="calCurrent">0</div><div class="mono" style="font-size:9px;color:var(--muted);" id="calTarget">von 0 kcal</div></div>
+      </div>
+      <div class="mgrid">
+        <div class="mcell"><span>EIWEISS</span><b id="mq-prot">0<i>/0</i></b><div class="mbar"><i id="mb-prot" style="background:var(--green);"></i></div></div>
+        <div class="mcell"><span>KOHLENH.</span><b id="mq-carb">0<i>/0</i></b><div class="mbar"><i id="mb-carb" style="background:var(--amber);"></i></div></div>
+        <div class="mcell"><span>FETT</span><b id="mq-fat">0<i>/0</i></b><div class="mbar"><i id="mb-fat" style="background:var(--sky);"></i></div></div>
+        <div class="mcell"><span>BALLASTST.</span><b id="mq-fib">0<i>/0</i></b><div class="mbar"><i id="mb-fib" style="background:var(--violet);"></i></div></div>
+      </div>
+    </div>
+    <div class="mono" style="font-size:12px;color:var(--muted);text-align:center;margin:-4px 0 4px;" id="calRemaining">0 kcal offen</div>
+    <div class="mono hidden" style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:6px;" id="tlToday"></div>
+
+    <details class="frame col fold-values">
+      <summary class="eyebrow" id="valuesTitle">TAGESWERTE</summary>
+      <div class="vlist" style="margin-top:12px;">
       <div class="vrow"><div class="vh"><span>Fett</span><b id="v-fat">0 / 0</b></div><div class="bar"><i id="b-fat" style="background:var(--amber);"></i></div></div>
       <div class="vrow"><div class="vh"><span>Ges. Fettsäuren (max)</span><b id="v-sat">0 / 0</b></div><div class="bar"><i id="b-sat" style="background:var(--pink);"></i></div></div>
       <div class="vrow"><div class="vh"><span>Kohlenhydrate</span><b id="v-carb">0 / 0</b></div><div class="bar"><i id="b-carb" style="background:var(--sky);"></i></div></div>
@@ -327,7 +366,7 @@
       <div class="vrow"><div class="vh"><span>Salz (max)</span><b id="v-salt">0 / 0</b></div><div class="bar"><i id="b-salt" style="background:var(--muted);"></i></div></div>
       </div>
       <div class="note">Fett- und KH-Ziel sind Richtwerte (30 % der Kalorien aus Fett, der Rest KH). Netto-KH <span id="netLbl">heute</span>: <b id="netCarbs">0 g</b></div>
-    </div>
+    </details>
 
     <div class="frame col">
       <span class="eyebrow">HEUTIGE MAHLZEITEN</span>
@@ -341,7 +380,7 @@
       <div id="actList"></div>
     </div>
 
-    <div class="frame col">
+    <div class="frame col tint">
       <span class="eyebrow">PROGNOSE</span>
       <div class="note" id="prognosis">Zielgewicht im Profil eintragen für eine Prognose.</div>
       <div id="quickWeigh" class="hidden" style="margin-top:10px;">
@@ -2031,7 +2070,7 @@ function calcAll() {
       K.forEach(k => Tv[k] += Td[k]);
     });
   }
-  $('valuesTitle').textContent = S === 7 ? 'WOCHENWERTE' : 'TAGESWERTE';
+  $('valuesTitle').textContent = S === 7 ? 'ALLE WOCHENWERTE' : 'ALLE TAGESWERTE';
   $('netLbl').textContent = S === 7 ? 'diese Woche' : 'heute';
   const wi = $('weekInfo');
   wi.classList.toggle('hidden', S !== 7);
@@ -2049,9 +2088,16 @@ function calcAll() {
   if (tlT) { tlT.classList.toggle('hidden', !(S === 1 && T.training)); if (T.training) tlT.textContent = 'Training heute: ' + tlDayText(T.training); }
   const tlI = $('tlTargetInfo');
   if (tlI) { tlI.classList.toggle('hidden', !T.training); if (T.training) tlI.textContent = `Gesamtbedarf heute inkl. Training aus dem Trainingslog: +${T.training.kcal} kcal (${tlDayText(T.training)}).`; }
-  $('calRing').setAttribute('stroke-dasharray', `${(calPct * 427.26 / 100).toFixed(1)} 427.26`);
+  $('calRing').setAttribute('stroke-dasharray', `${(calPct * 289.03 / 100).toFixed(1)} 289.03`);
   $('calRing').style.stroke = calOver > Tv.cal * 0.05 ? 'var(--red)' : 'var(--ink)';
 
+  [['prot', t.prot, Tv.prot], ['carb', t.carb, Tv.carbT], ['fat', t.fat, Tv.fatT], ['fib', t.fib, Tv.fiber]].forEach(([k, cur, tg]) => {
+    const q = $('mq-' + k), b = $('mb-' + k); if (!q || !b) return;
+    q.innerHTML = `${Math.round(cur)}<i>/${Math.round(tg)}</i>`;
+    b.style.width = (tg > 0 ? Math.min(100, cur / tg * 100) : 0) + '%';
+    b.classList.toggle('over', k !== 'prot' && k !== 'fib' && cur > tg * 1.15);
+  });
+  renderWeekStrip();
   setVal('prot', t.prot, Tv.prot, 'g', false);
   setVal('fat', t.fat, Tv.fatT, 'g', t.fat > Tv.fatT * 1.15);
   setVal('carb', t.carb, Tv.carbT, 'g', t.carb > Tv.carbT * 1.15);
@@ -2083,6 +2129,17 @@ function calcAll() {
   }
 }
 
+/* Übersicht: Streifen mit den letzten 7 Tagen (Balken = kcal im Verhältnis zum Tagesziel) */
+function renderWeekStrip() {
+  const el = $('weekStrip'); if (!el) return;
+  const WD = ['SO', 'MO', 'DI', 'MI', 'DO', 'FR', 'SA'];
+  el.innerHTML = Array.from({ length: 7 }, (_, i) => addD(today, i - 6)).map(ds => {
+    const meals = mealsOf(ds), k = dayTotals(meals).kcal, st = Number(stepsLog[ds]) || 0;
+    const tg = ds === today ? getTargets(todaySteps()).cal : getTargets(st > 0 ? st : null, ds).cal;
+    const r = tg > 0 ? Math.min(1, k / tg) : 0, cls = ds === today ? 'now' : !meals.length ? 'empty' : k > tg * 1.05 ? 'over' : 'ok';
+    return `<div class="wd ${cls}" title="${shortDate(ds)}: ${Math.round(k)} / ${tg} kcal"><div class="wb"><i style="height:${Math.round((meals.length ? Math.max(r, .06) : 0) * 100)}%"></i></div><span>${WD[new Date(ds + 'T12:00:00').getDay()]}</span></div>`;
+  }).join('');
+}
 const MEAL_LABELS = { breakfast: 'FRÜHSTÜCK', lunch: 'MITTAG', dinner: 'ABEND', snack: 'SNACK' };
 
 const openDetails = new Set();
