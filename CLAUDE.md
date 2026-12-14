@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v37`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v38`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -30,6 +30,8 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Gewichtsziel- und Zieldatum-Regler fragen vor dem Speichern nach.
 - Bilanz-Diagramm (`balanceChart`): Balken pro Tag rot/grün, aufgefüllte Tage blass, Linie = laufende Summe; gesamt nur letzte 30 Tage.
 - Gewichtsgrafik: Zeitachse nach Datum, Trend = geglätteter Schnitt (Halbwertszeit 5 Tage), grün gestrichelte Linie vom Trend zum Zielgewicht/Zieldatum.
+- Einträge vs. Waage (`renderScaleCheck`, Verlauf): erwartete kg/Woche laut Einträgen vs. Gewichtstrend, Lücke in kcal/Tag; nutzt `computeAdapt` (ADAPT.intake/model/real/kgWeek).
+- Übersicht: Wiege-Erinnerung mit Eingabefeld (`renderQuickWeigh`/`quickWeigh`), solange heute keine Messung da ist.
 - „Von gestern übernehmen": einzelne Mahlzeiten von gestern (nur die heute noch leer sind) per Chip übernehmen, mit Nachfrage.
 - Dark Mode: Hintergründe immer über `var(--card)`/`var(--bg)`/`var(--track)`, keine festen Farben.
 Wochen- und Tagesansicht, Mahlzeiten (Frühstück/Mittag/Abend/Snack), aufklappbare Nährwert-Details pro Eintrag, Verschieben per Maus-Drag&Drop (PC) bzw. „Verschieben nach"-Knöpfen (Handy), Supplements als eigene Lebensmittel (Ashwagandha, Pre-Workout), Barcode-Scan, Gewichtsziel-Planer mit Reglern, Prognose.
@@ -42,4 +44,4 @@ Wochen- und Tagesansicht, Mahlzeiten (Frühstück/Mittag/Abend/Snack), aufklappb
 - GitHub-Secret-Scanning-Meldungen zum Firebase-Key: als „Won't fix" schließen (Web-Key ist öffentlich vorgesehen).
 
 ## Mögliche nächste Schritte
-Pacer-Anbindung (OAuth 2.0 Authorization Code, client_id/secret von developer.mypacer.com, Secret in einem Cloudflare Worker; wartet auf Philipp), Bilanz-vs-Waage-Check (erklärt, noch keine Entscheidung), Brot-Eintrag 23.11 (unbekannt), weitere Auswertungen.
+Pacer-Anbindung (OAuth 2.0 Authorization Code, client_id/secret von developer.mypacer.com, Secret in einem Cloudflare Worker; wartet auf Philipp), Brot-Eintrag 23.11 (unbekannt), weitere Auswertungen.

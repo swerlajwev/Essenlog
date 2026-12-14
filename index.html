@@ -344,6 +344,13 @@
     <div class="frame col">
       <span class="eyebrow">PROGNOSE</span>
       <div class="note" id="prognosis">Zielgewicht im Profil eintragen für eine Prognose.</div>
+      <div id="quickWeigh" class="hidden" style="margin-top:10px;">
+        <div class="note" id="qwNote" style="margin-bottom:6px;"></div>
+        <div class="row" style="gap:8px;">
+          <input type="number" step="0.1" inputmode="decimal" id="qWeight" placeholder="Gewicht in kg" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:0;font-size:16px;background:var(--card);color:var(--ink);">
+          <button class="btn btn-outline btn-sm" onclick="quickWeigh()">SPEICHERN</button>
+        </div>
+      </div>
     </div>
 
     <div class="frame col">
@@ -379,6 +386,10 @@
     <div class="frame col">
       <span class="eyebrow">GEWICHT</span>
       <div id="weightChart"></div>
+    </div>
+    <div class="frame col">
+      <span class="eyebrow">EINTRÄGE VS. WAAGE (LETZTE 3 WOCHEN)</span>
+      <div id="histScale" style="font-size:14px;"></div>
     </div>
     <div class="frame col">
       <span class="eyebrow">WOCHENVERGLEICH</span>
@@ -1474,7 +1485,7 @@ function computeAdapt() {
   const intake = days.reduce((s, d) => s + d.k, 0) / days.length;
   const model = days.reduce((s, d) => s + d.tdee, 0) / days.length;
   const real = intake - slope * 7700;
-  res.ok = true; res.real = Math.round(real); res.model = Math.round(model); res.kgWeek = slope * 7;
+  res.ok = true; res.real = Math.round(real); res.model = Math.round(model); res.kgWeek = slope * 7; res.intake = Math.round(intake);
   res.kcal = Math.max(-400, Math.min(400, Math.round((real - model) / 10) * 10));
   return res;
 }
@@ -1653,7 +1664,23 @@ function goalWarning(T) {
   }
   return out.join(' ');
 }
+/* Übersicht: Erinnerung zum Wiegen, solange heute noch keine Messung da ist */
+function renderQuickWeigh() {
+  const el = $('quickWeigh'); if (!el) return;
+  const has = Number(weights[today]) > 0;
+  el.classList.toggle('hidden', has);
+  if (has) return;
+  const last = Object.keys(weights).filter(d => d < today && Number(weights[d]) > 0).sort().pop();
+  const ago = last ? -daysUntil(last) : 0;
+  $('qwNote').textContent = 'Heute noch nicht gewogen' + (last ? ` (letzte Messung ${ago === 1 ? 'gestern' : 'vor ' + ago + ' Tagen'})` : '') + '. Am besten in der Früh nach dem Klo, vor dem Essen.';
+}
+function quickWeigh() {
+  const w = Number(String($('qWeight').value).replace(',', '.'));
+  if (!(w > 20 && w < 400)) { showDialog('Hinweis', 'Bitte ein gültiges Gewicht in kg eintragen.', [{ text: 'OK', primary: true }]); return; }
+  $('pWeight').value = w; logWeight(); $('qWeight').value = ''; refresh();
+}
 function renderGoalExtras(T) {
+  renderQuickWeigh();
   const wi = weightInfo(), el = $('wInfo');
   if (el) el.textContent = wi.avg
     ? `Die App rechnet mit deinem 7-Tage-Schnitt: ${String(wi.w).replace('.', ',')} kg (${wi.n} ${wi.n === 1 ? 'Messung' : 'Messungen'}). Am besten jeden Tag in der Früh wiegen.`
@@ -3076,6 +3103,32 @@ async function lookupBarcode(code) {
   }
 }
 
+/* Ehrlichkeits-Check: Was hättest du laut Einträgen ab-/zunehmen sollen und was zeigt die Waage?
+   Nutzt dieselben Daten wie die Auto-Anpassung (computeAdapt: nur vollständige Tage, Gewichtstrend als Gerade). */
+function renderScaleCheck() {
+  const el = $('histScale'); if (!el) return;
+  const A = ADAPT;
+  if (!A.ok) {
+    const miss = [];
+    if ((A.days || 0) < 14) miss.push(`<b>${A.days || 0} von 14</b> Tagen vollständig eingetragen`);
+    if ((A.wn || 0) < 4 || !A.span10) miss.push(`<b>${A.wn || 0} von mind. 4</b> Messungen, verteilt über mind. 10 Tage`);
+    el.innerHTML = `<div class="note">Der Check startet, sobald genug Daten da sind. Noch fehlt: ${miss.join(', ')}. Je öfter du dich wiegst, desto genauer wird er (am besten täglich in der Früh).</div>`;
+    return;
+  }
+  const kg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
+  const exp = (A.intake - A.model) * 7 / 7700, act = A.kgWeek, gap = A.real - A.model;
+  let txt;
+  if (Math.abs(gap) < 100) txt = 'Passt: Deine Einträge und die Waage stimmen gut überein.';
+  else if (gap < 0) txt = `Die Waage zeigt ca. <b>${Math.abs(gap)} kcal pro Tag</b> weniger Defizit als deine Einträge. Entweder fehlt beim Eintragen etwas (Snacks, Öl, Soßen, Getränke) oder dein Verbrauch ist niedriger als geschätzt.`;
+  else txt = `Die Waage zeigt ca. <b>${gap} kcal pro Tag</b> mehr Defizit als deine Einträge. Entweder verbrauchst du mehr als geschätzt oder du trägst eher zu viel ein.`;
+  const adj = profile.autoAdapt === false ? ' Die automatische Anpassung ist aus, dein Ziel bleibt deshalb gleich.'
+    : A.kcal ? ` Die automatische Anpassung gleicht das aus: Dein Ziel ist um <b>${A.kcal > 0 ? '+' : ''}${A.kcal} kcal</b> verändert.` : '';
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Laut Einträgen erwartet</span><b>${kg(exp)} kg/Woche</b></div>
+    <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Laut Waage (Trend)</span><b>${kg(act)} kg/Woche</b></div>
+    <div style="margin-top:6px;">${txt}${adj}</div>
+    <div class="note" style="margin-top:6px;">${A.days} vollständige Tage, ${A.wn} Messungen. Wasser schwankt stark, deshalb zählt nur der Trend über mehrere Wochen.</div>`;
+}
+
 /* ================= Verlauf ================= */
 /* Kalorien-Bilanz: abgeschlossene Tage mit Einträgen, jeweils gegen das Ziel dieses Tages */
 function dayBalance(ds, meals) {
@@ -3237,6 +3290,8 @@ function renderHistory() {
       <div class="row mono" style="font-size:11px;color:var(--muted);justify-content:space-between;"><span>${kg(first.v)} kg</span><span>Trend ${kg(last.t)} kg (${diff > 0 ? '+' : ''}${kg(diff)})</span><span>${goal ? 'Ziel ' + kg(goal.v) + ' kg' : kg(last.v) + ' kg'}</span></div>
       <div class="note" style="margin-top:4px;">Punkte = Messungen, Linie = geglätteter Trend${goal ? `, grün gestrichelt = Weg zum Ziel bis ${fmtDateLong(goal.d)}` : ''}.</div>`;
   }
+
+  renderScaleCheck();
 
   let thisWeekK = 0, thisWeekP = 0, thisWeekCnt = 0, lastWeekK = 0, lastWeekP = 0, lastWeekCnt = 0;
   for (let i = 0; i < 14; i++) {
