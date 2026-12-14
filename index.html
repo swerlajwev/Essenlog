@@ -183,7 +183,6 @@
 
   .hero-num{font-family:var(--font-d);font-size:60px;font-weight:600;line-height:1;margin:2px 0 6px;}
   .bar.big,.bar.big i{height:16px;}
-  .ring-wrap{display:flex;align-items:center;gap:18px;}
   .ring{position:relative;width:130px;height:130px;flex:none;}
   .ring svg{transform:rotate(-90deg);display:block;}
   .ring .rc{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
@@ -203,7 +202,6 @@
   [data-theme="dark"] .mc-breakfast{--mc:#fbbf24;} [data-theme="dark"] .mc-lunch{--mc:#38bdf8;} [data-theme="dark"] .mc-dinner{--mc:#a78bfa;} [data-theme="dark"] .mc-snack{--mc:#f472b6;}
 
   /* ===== Übersicht: Eiweiß-Kreis + Einzelbalken ===== */
-  .ringcard{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;}
   .ringcard2{display:flex;align-items:center;gap:14px;}
   .ringcard2 .ringcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;max-width:150px;}
   .ringcard2 .ring{width:140px;height:140px;}
@@ -234,16 +232,23 @@
   .wd span{font-family:var(--font-m);font-size:10px;color:var(--muted);}
   .wd.now span{color:var(--ink);font-weight:700;}
   .frame.tint{background:var(--lime-tint) !important;}
+  #histSummary{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .tot-big{font-family:var(--font-d);font-size:34px;font-weight:600;line-height:1.1;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+  .cal-wd{font-family:var(--font-m);font-size:10px;color:var(--muted);text-align:center;}
+  .cal-d{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid transparent;background:none;color:var(--ink);font-family:var(--font-m);padding:0;min-height:40px;cursor:pointer;}
+  .cal-d b{font-size:13px;} .cal-d span{font-size:8px;}
+  .cal-d.ok{background:rgba(163,230,53,.35);} .cal-d.over{background:rgba(220,38,38,.22);color:var(--red);}
+  .cal-d.empty{background:var(--track);} .cal-d.now{border:2px solid var(--ink);}
+  .cal-d.future{color:var(--line);cursor:default;}
+  .cal-d.sel{outline:2px solid var(--lime);outline-offset:1px;box-shadow:0 0 10px rgba(163,230,53,.7);}
+  .cal-key{display:inline-block;width:9px;height:9px;vertical-align:-1px;} .cal-key.ok{background:rgba(163,230,53,.6);} .cal-key.over{background:rgba(220,38,38,.4);} .cal-key.empty{background:var(--track);}
   [data-theme="dark"] .frame.tint{background:var(--lime-tint) !important;}
   details.fold-values summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;}
   details.fold-values summary::-webkit-details-marker{display:none;}
   details.fold-values summary::after{content:"▼";color:var(--ink);font-size:11px;}
   details.fold-values[open] summary::after{content:"▲";}
-  .ring.big{width:160px;height:160px;}
-  .ring.big svg{width:160px;height:160px;}
   #calRing{transition:stroke-dasharray .9s cubic-bezier(.34,1.4,.64,1), stroke .3s;}
-  .ring.big .rc{gap:2px;}
-  .ring.big .big-num{font-family:var(--font-d);font-size:38px;font-weight:600;line-height:1;}
   .vrow{display:flex;flex-direction:column;gap:5px;}
   .vrow .vh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:500;}
   .vrow .vh b{font-family:var(--font-m);font-size:12px;font-weight:600;white-space:nowrap;}
@@ -258,19 +263,10 @@
   .stat{border:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;}
   .stat .eyebrow{font-size:10px;letter-spacing:.1em;}
   .stat b{font-family:var(--font-d);font-size:20px;font-weight:600;overflow-wrap:anywhere;}
-  .month{font-family:var(--font-m);font-size:11px;letter-spacing:.15em;color:var(--muted);padding:14px 0 4px;border-bottom:1px solid var(--line);}
   .month:first-child{padding-top:0;}
-  .dayrow{display:flex;flex-direction:column;gap:6px;padding:12px 0;cursor:pointer;}
-  .dayrow .dr-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
-  .dayrow .dr-head b{font-family:var(--font-d);font-size:15px;font-weight:600;letter-spacing:.04em;}
-  .dayrow .dr-head span{font-family:var(--font-m);font-size:11px;color:var(--muted);}
   .dr-line{display:grid;grid-template-columns:64px 1fr 96px;align-items:center;gap:8px;font-size:12px;}
   .dr-line b{font-family:var(--font-m);font-size:11px;text-align:right;font-weight:600;white-space:nowrap;}
-  .hist-day .dr-line{grid-template-columns:92px 1fr 104px;}
   .dr-line .bar,.dr-line .bar i{height:6px;}
-  .hist-day{border-bottom:1px solid var(--track);}
-  .hist-day:last-child{border-bottom:0;}
-  .hist-day .hist-edit{border-bottom:0;padding:0 0 12px;}
 
   /* ===== Profil ===== */
   .sect{font-family:var(--font-d);font-size:16px;font-weight:500;letter-spacing:.08em;margin:18px 0 8px;}
@@ -418,22 +414,20 @@
     <div class="btn-group" style="width:100%;margin-bottom:12px;"><button class="btn" data-hm="day" onclick="setHistMode('day')" style="flex:1;">TAG</button><button class="btn btn-outline" data-hm="week" onclick="setHistMode('week')" style="flex:1;">WOCHE</button><button class="btn btn-outline" data-hm="month" onclick="setHistMode('month')" style="flex:1;">MONAT</button></div>
     <div id="histWeekWrap" class="hidden"></div>
     <div id="histDayWrap">
-    <div class="frame col">
-      <span class="eyebrow">DURCHSCHNITT ALLER TAGE</span>
+    <div class="frame col tint">
+      <span class="eyebrow">INSGESAMT</span>
+      <div id="histTotal"></div>
       <div class="stat-grid" id="histSummary"></div>
     </div>
     <div class="frame col">
-      <span class="eyebrow">KALORIEN-BILANZ GESAMT</span>
-      <div id="histBalance"></div>
+      <div id="calWrap"></div>
+    </div>
+    <div class="frame col" id="calDetailFrame">
+      <div id="calDetail"></div>
     </div>
     <div class="frame col">
-      <span class="eyebrow">ALLE TAGE</span>
-      <div class="row" style="gap:8px;">
-        <input type="date" id="histAddDate" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:0;font-family:var(--font-m);font-size:14px;background:var(--card);color:var(--ink);">
-        <button class="btn btn-outline btn-sm" onclick="addToDate()">+ EINTRAG FÜR TAG</button>
-      </div>
-      <div id="histRows"></div>
-      <div class="note">Tippe auf einen Tag, um Einträge zu bearbeiten. Das Tagesziel richtet sich nach deinem Profil und den Schritten des Tages.</div>
+      <span class="eyebrow" id="histBalTitle">KALORIEN-BILANZ</span>
+      <div id="histBalance"></div>
     </div>
     <div class="frame col">
       <span class="eyebrow">GEWICHT</span>
@@ -984,7 +978,7 @@ async function fetchCloud(uid) {
 function applyCloud(c, merge) {
   const dirty = merge ? getDirty() : [];
   if (!merge) {
-    mealKeys().forEach(k => localStorage.removeItem(k));
+    mealKeys().forEach(k => localStorage.removeItem(k)); mealsRev++;
     DATA_KEYS.forEach(n => localStorage.removeItem(P + n));
   }
   Object.entries(c.meals).forEach(([day, d]) => {
@@ -1449,7 +1443,14 @@ function migrate(m) {
   if (anyMicro) NUT.forEach(x => { if (m[x.k] !== undefined) n[x.k] = m[x.k]; });
   return { id: m.id, name: m.name, grams: g, n, meal: m.meal || guessMeal(), ts: m.ts || Date.now(), portion: m.portion };
 }
-const loadMeals = d => jget('essenlog_meals_' + d, []).map(migrate);
+/* Eingelesene Tage zwischenspeichern: jeder Tag wird nur einmal aus dem Speicher gelesen, bis sich Mahlzeiten ändern (mealsRev) */
+const _mealCache = new Map(); let _mealCacheRev = -1;
+const loadMeals = d => {
+  if (_mealCacheRev !== mealsRev) { _mealCache.clear(); _mealCacheRev = mealsRev; }
+  let v = _mealCache.get(d);
+  if (!v) { v = jget('essenlog_meals_' + d, []).map(migrate); _mealCache.set(d, v); }
+  return v.slice();
+};
 let todayMeals = loadMeals(today);
 const saveMeals = () => jset('essenlog_meals_' + today, todayMeals);
 
@@ -2570,12 +2571,6 @@ function submitAct() {
 
 /* ================= Such-Modal ================= */
 let addDate = null;
-function addToDate() {
-  const v = $('histAddDate').value;
-  if (!v) { showDialog('Hinweis', 'Bitte zuerst ein Datum wählen.', [{ text: 'OK', primary: true }]); return; }
-  if (v > today) { showDialog('Hinweis', 'Das Datum liegt in der Zukunft.', [{ text: 'OK', primary: true }]); return; }
-  openModal(v);
-}
 function openModal(date) {
   addDate = (typeof date === 'string' && date && date !== today) ? date : null;
   const hh = $('modal').querySelector('.header h1');
@@ -3426,6 +3421,37 @@ function renderWeekRecap() {
   h += `<div class="frame col"><span class="eyebrow">GRÖSSTE LÜCKEN ${P}</span>` + (st.map(r => `<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>${esc(r.x.label)}</span><b style="color:${r.pct < 0.5 ? 'var(--red)' : 'inherit'}">${Math.round(r.pct * 100)} %</b></div>`).join('') || '<div class="note">Keine Daten.</div>') + '</div>';
   $('histWeekWrap').innerHTML = h;
 }
+/* Verlauf: Monatskalender. Jeder Tag grün (im Ziel), rot (über 5 % drüber), grau (leer). Antippen zeigt den Tag darunter. */
+let calOff = 0, calSel = null;
+function calNav(d) { calOff = Math.max(-36, Math.min(0, calOff + d)); calSel = null; renderHistory(); }
+function calPick(ds) { calSel = ds; renderCalendar(); const f = $('calDetailFrame'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+function renderCalendar() {
+  const md = monthDates(calOff), el = $('calWrap'); if (!el) return;
+  if (!calSel || calSel < md[0] || calSel > md[md.length - 1]) calSel = calOff === 0 ? today : null;
+  const first = new Date(md[0] + 'T12:00:00'), lead = (first.getDay() + 6) % 7;
+  const mName = first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }).toUpperCase();
+  const cells = ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO'].map(w => `<span class="cal-wd">${w}</span>`).join('') + '<span></span>'.repeat(lead) +
+    md.map(ds => {
+      const n = Number(ds.slice(8));
+      if (ds > today) return `<span class="cal-d future">${n}</span>`;
+      const meals = mealsOf(ds), st = Number(stepsLog[ds]) || 0, T = ds === today ? getTargets(todaySteps()) : getTargets(st > 0 ? st : null, ds), k = dayTotals(meals).kcal;
+      const cls = ds === today ? 'now' : !meals.length ? 'empty' : k > T.cal * 1.05 ? 'over' : 'ok';
+      const kc = meals.length ? (k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + 'k' : Math.round(k)) : '';
+      return `<button class="cal-d ${cls}${ds === calSel ? ' sel' : ''}" onclick="calPick('${ds}')" aria-label="${shortDate(ds)}${meals.length ? ', ' + Math.round(k) + ' kcal' : ', nichts eingetragen'}"><b>${n}</b><span>${kc}</span></button>`;
+    }).join('');
+  el.innerHTML = `<div class="row" style="align-items:center;margin-bottom:10px;"><button class="btn btn-outline btn-sm" onclick="calNav(-1)" aria-label="Vorheriger Monat">‹</button><b class="display" style="font-size:18px;">${mName}</b><button class="btn btn-outline btn-sm" onclick="calNav(1)" aria-label="Nächster Monat" ${calOff >= 0 ? 'disabled style="opacity:.3"' : ''}>›</button></div>
+    <div class="cal-grid">${cells}</div>
+    <div class="row mono" style="font-size:10px;color:var(--muted);gap:12px;flex-wrap:wrap;justify-content:flex-start;margin-top:10px;">
+      <span><i class="cal-key ok"></i> im Ziel</span><span><i class="cal-key over"></i> drüber</span><span><i class="cal-key empty"></i> nichts eingetragen</span></div>`;
+  const det = $('calDetail'), fr = $('calDetailFrame');
+  if (!calSel) { fr.classList.add('hidden'); return; }
+  fr.classList.remove('hidden');
+  const meals = mealsOf(calSel), st = Number(stepsLog[calSel]) || 0, T = calSel === today ? getTargets(todaySteps()) : getTargets(st > 0 ? st : null, calSel), k = dayTotals(meals).kcal, diff = Math.round(k - T.cal);
+  const lbl = calSel === today ? 'HEUTE' : new Date(calSel + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }).toUpperCase();
+  det.innerHTML = `<div class="row" style="align-items:baseline;"><span class="eyebrow">${lbl}</span>${meals.length ? `<b class="mono" style="font-size:12px;color:${diff > T.cal * 0.05 ? 'var(--red)' : 'var(--green)'}">${diff > 0 ? '+' + diff + ' kcal drüber' : Math.abs(diff) + ' kcal drunter'}</b>` : '<span class="note">nichts eingetragen</span>'}</div>
+    <div class="hist-edit hidden" id="hist-edit-${calSel}"></div>`;
+  toggleDayEdit(calSel);
+}
 function renderHistory() {
   syncToggles();
   $('histWeekWrap').classList.toggle('hidden', histMode === 'day');
@@ -3440,31 +3466,18 @@ function renderHistory() {
   if (!days.includes(today)) days.push(today);
   days.sort().reverse();
 
-  const line = (label, cur, tgt, unit, color) => `<div class="dr-line"><span>${label}</span><div class="bar"><i style="width:${tgt > 0 ? Math.min(100, cur / tgt * 100) : 0}%;background:${color};"></i></div><b>${Math.round(cur)} / ${tgt} ${unit}</b></div>`;
-  let rows = '', sumK = 0, sumP = 0, cnt = 0, sumS = 0, cntS = 0, lastMonth = '';
+  let sumK = 0, sumP = 0, cnt = 0, sumS = 0, cntS = 0;
   const gapAcc = {}; let gapDays = 0; const bal = [];
-  const yest = new Date(); yest.setDate(yest.getDate() - 1); const yesterdayStr = dstr(yest);
   days.forEach(ds => {
     const meals = ds === today ? todayMeals : loadMeals(ds);
     const st = Number(stepsLog[ds]) || 0;
     const T = getTargets(st > 0 ? st : null, ds);
     if (!meals.length && !(st > 0)) return;
-    const d = new Date(ds + 'T12:00:00'), t = dayTotals(meals);
+    const t = dayTotals(meals);
     if (st > 0) { sumS += st; cntS++; }
     if (meals.length) { sumK += t.kcal; sumP += t.prot; cnt++; gapDays++; }
     if (meals.length && ds < today) bal.push({ ds, v: t.kcal - T.cal });
     if (meals.length) microState(t).forEach(r => { if (!r.nodata) { const a = gapAcc[r.x.k] || (gapAcc[r.x.k] = { x: r.x, sum: 0, n: 0 }); a.sum += Math.min(r.pct, 2); a.n++; } });
-    const month = d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }).toUpperCase();
-    if (month !== lastMonth) { rows += `<div class="month">${month}</div>`; lastMonth = month; }
-    const label = ds === today ? 'HEUTE' : ds === yesterdayStr ? 'GESTERN' : d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }).toUpperCase();
-    const kcalColor = t.kcal > T.cal * 1.05 ? 'var(--red)' : (t.kcal >= T.cal * 0.9 ? 'var(--green)' : 'var(--ink)');
-    rows += `<div class="hist-day"><div class="dayrow" onclick="toggleDayEdit('${ds}')">
-      <div class="dr-head"><b>${label}</b><span>${meals.length ? '' : 'nur Schritte'}</span></div>
-      ${line('Kalorien', t.kcal, T.cal, 'kcal', kcalColor)}
-      ${line('Eiweiß', t.prot, T.prot, 'g', 'var(--green)')}
-      <div class="dr-line"><span>Schritte</span><div class="bar"><i style="width:${Math.min(100, st / 10000 * 100)}%;background:var(--sky);"></i></div><b>${st > 0 ? st.toLocaleString('de-DE') : '–'}</b></div>
-      ${T.training ? `<div class="note" style="margin-top:2px;">Training: ${esc(tlDayText(T.training))}</div>` : ''}
-      </div><div class="hist-edit hidden" id="hist-edit-${ds}"></div></div>`;
   });
   /* leere Tage zwischen erstem Eintrag und gestern mit dem Median mitrechnen */
   let fillN = 0;
@@ -3477,15 +3490,25 @@ function renderHistory() {
       bal.push({ ds, v: dayBalance(ds, [fb.meal]), fill: true });
     }
   }
-  $('histRows').innerHTML = rows || '<div class="note" style="text-align:center;padding:20px 0;">Noch keine Einträge.</div>';
+  /* INSGESAMT: Bilanz in kg laut Einträgen, dazu was die Waage im selben Zeitraum sagt */
+  const balSum = bal.reduce((a, x) => a + x.v, 0), kgS = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
+  const wIn = Object.keys(weights).filter(d => Number(weights[d]) > 0 && (!fb.first || d >= fb.first)).sort();
+  const scaleTxt = wIn.length >= 2 ? `Waage: ${kgS(Number(weights[wIn[wIn.length - 1]]) - Number(weights[wIn[0]])).replace(/0$/, '')} kg` : 'Waage: noch zu wenig Messungen';
+  $('histTotal').innerHTML = bal.length
+    ? `<div class="row" style="align-items:baseline;gap:10px;justify-content:flex-start;flex-wrap:wrap;"><b class="tot-big" style="color:${balSum > 0 ? 'var(--red)' : 'var(--green)'}">${kgS(balSum / 7700)} kg</b><span class="note">laut Einträgen · ${scaleTxt}</span></div>`
+    : '<div class="note">Noch kein abgeschlossener Tag.</div>';
   $('histSummary').innerHTML = `
-    <div class="stat"><span class="eyebrow">TAGE ERFASST</span><b>${cnt}</b></div>
-    <div class="stat"><span class="eyebrow">Ø KALORIEN</span><b>${cnt ? Math.round(sumK / (cnt + fillN)) + ' kcal' : '–'}</b></div>
+    <div class="stat"><span class="eyebrow">Ø KCAL</span><b>${cnt ? Math.round(sumK / (cnt + fillN)) : '–'}</b></div>
     <div class="stat"><span class="eyebrow">Ø EIWEISS</span><b>${cnt ? Math.round(sumP / (cnt + fillN)) + ' g' : '–'}</b></div>
-    <div class="stat"><span class="eyebrow">Ø SCHRITTE</span><b>${cntS ? Math.round(sumS / cntS).toLocaleString('de-DE') : '–'}</b></div>`;
+    <div class="stat"><span class="eyebrow">TAGE</span><b>${cnt}</b><span class="note">erfasst</span></div>
+    ${cntS ? `<div class="stat"><span class="eyebrow">Ø SCHRITTE</span><b>${Math.round(sumS / cntS).toLocaleString('de-DE')}</b></div>` : ''}`;
   const fillTxt = fillN ? `<div class="note" style="grid-column:1/-1;">${fillN} ${fillN === 1 ? 'leerer Tag zählt' : 'leere Tage zählen'} mit dem Median deiner eingetragenen Tage.</div>` : '';
   $('histSummary').insertAdjacentHTML('beforeend', fillTxt);
-  if ($('histBalance')) $('histBalance').innerHTML = balanceHtml(bal, 30) + fillTxt.replace(' style="grid-column:1/-1;"', '');
+  renderCalendar();
+  /* Bilanz für den Monat, der im Kalender gezeigt wird */
+  const md = monthDates(calOff), mBal = bal.filter(x => x.ds >= md[0] && x.ds <= md[md.length - 1]);
+  $('histBalTitle').textContent = 'KALORIEN-BILANZ ' + new Date(md[0] + 'T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }).toUpperCase();
+  if ($('histBalance')) $('histBalance').innerHTML = balanceHtml(mBal);
 
   const pts = Object.keys(weights).filter(d => Number(weights[d]) > 0).sort().map(d => ({ d, v: Number(weights[d]) }));
   if (pts.length < 2) {
@@ -3849,7 +3872,7 @@ function importData(inp) {
         { text: 'Abbrechen' },
         { text: 'OK', primary: true, action: () => {
           if (Object.keys(meals).length) bkKeys().filter(k => k.startsWith('essenlog_meals_')).forEach(k => localStorage.removeItem(k));
-          Object.entries(meals).forEach(([d, a]) => localStorage.setItem('essenlog_meals_' + d, JSON.stringify(a)));
+          Object.entries(meals).forEach(([d, a]) => localStorage.setItem('essenlog_meals_' + d, JSON.stringify(a))); mealsRev++;
           Object.entries(set).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
           try { localStorage.removeItem('essenlog_sync_uid'); } catch (x) {}
           const days = bkDays(); let m = 0; days.forEach(d => m += jget('essenlog_meals_' + d, []).length);
@@ -3945,7 +3968,6 @@ function init() {
   if (profile.calOv || profile.protOv || profile.protPerKg) $('ovDetails').open = true;
   fillMacroOv();
   updateDietUI();
-  const hd = $('histAddDate'); if (hd) { const y = new Date(); y.setDate(y.getDate() - 1); hd.value = dstr(y); hd.max = today; }
   renderRecipes();
   refresh();
   renderBackupInfo();

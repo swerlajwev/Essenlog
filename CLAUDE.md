@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v43`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v44`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -34,6 +34,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Übersicht: Wiege-Erinnerung mit Eingabefeld (`renderQuickWeigh`/`quickWeigh`), solange heute keine Messung da ist.
 - „Von gestern übernehmen": Mahlzeit-Chip klappt die Einträge von gestern auf, jeder einzeln per „+" (mit Rückgängig) oder „Alle" (mit Nachfrage); schon übernommene (gleiche id + Menge in derselben Mahlzeit) werden ausgeblendet (`copyLeft`).
 - Favoriten in der Suche (leeres Suchfeld): Top 8 der letzten 60 Tage (mind. 3×), Menge = lastGrams sonst Median; „+" trägt sofort ein (`favorites`/`favAdd`).
+- Verlauf TAG (v44, Entwurf V2): Kasten „Insgesamt" (`histTotal`: Bilanz in kg laut Einträgen + Waage, Kacheln Ø kcal/Ø Eiweiß/Tage), Monatskalender (`renderCalendar`, `calOff`/`calSel`, Klassen ok/over/empty/now/sel), darunter der gewählte Tag (`calDetail` mit `toggleDayEdit`), Bilanz des angezeigten Monats. Die alte lange Tagesliste und `addToDate` sind raus.
 - Verlauf hat TAG | WOCHE | MONAT; Monat nutzt `renderWeekRecap` mit `periodData(monthDates(off))` plus Gewicht des Monats.
 - Design „E" (Übersicht, v40): Knopfreihe Schritte/Aktivität/Scan links, + HINZUFÜGEN rechts (v43); Streifen „Letzte 7 Tage" (`renderWeekStrip`, Klassen ok/over/empty/now); Ringkarte: Ring 140 px links mit „kcal offen" darunter (`.ringcol`), 4 Makro-Balken untereinander rechts (`mq-*`/`mb-*`); restliche Tageswerte in zuklappbarem `details.fold-values`; Mahlzeiten mit dünnem Farbstrich; Prognose-Rahmen getönt (`.frame.tint`); Taskleiste nur Text, aktiver Tab mit Lime-Glow (`#bottomNav button.active::before`). Entwürfe liegen im Design-Canvas „Essenlog Design-Entwürfe".
 - Animationen (v41): `animLater` verzögert beim ersten Anzeigen (bis `elAnimReady`), Ring und Makro-Balken füllen sich mit Nachfedern; 7-Tage-Behälter füllen sich wie Wasser, nur heute mit Welle (`WAVE_SVG`), steigt der Pegel → Klasse `slosh`; `renderWeekStrip` baut nur einmal pro Tag auf und ändert dann nur die Pegel. `prefers-reduced-motion` schaltet alles ab.
@@ -41,6 +42,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Welle im heutigen Behälter schwappt umso stärker, je mehr kcal dazukommen (`--slosh-h`/`--slosh-t`, bis 900 kcal).
 - Bilanz-Diagramm (v43): nur Balken, Mittellinie = ZIEL, Achse ±kcal, Legende und Erklärung, keine Summenlinie mehr.
 - PC: `html{zoom:1.3}` ab 900 px Breite, 1.55 ab 1500 px.
+- Tempo (v44): `loadMeals` speichert eingelesene Tage zwischen (`_mealCache`, ungültig bei `mealsRev`-Änderung, gibt Kopie des Arrays zurück). Wer direkt `localStorage` für Mahlzeiten schreibt, muss `mealsRev++` machen.
 - Dark Mode: Hintergründe immer über `var(--card)`/`var(--bg)`/`var(--track)`, keine festen Farben.
 Wochen- und Tagesansicht, Mahlzeiten (Frühstück/Mittag/Abend/Snack), aufklappbare Nährwert-Details pro Eintrag, Verschieben per Maus-Drag&Drop (PC) bzw. „Verschieben nach"-Knöpfen (Handy), Supplements als eigene Lebensmittel (Ashwagandha, Pre-Workout), Barcode-Scan, Gewichtsziel-Planer mit Reglern, Prognose.
 
