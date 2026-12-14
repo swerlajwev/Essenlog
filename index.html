@@ -333,6 +333,7 @@
       <span class="eyebrow">HEUTIGE MAHLZEITEN</span>
       <div id="mealList"></div>
       <button class="btn btn-outline btn-sm" id="copyYesterday" onclick="copyYesterday()">GESTERN KOPIEREN</button>
+      <div id="copyMeals"></div>
     </div>
 
     <div class="frame col hidden" id="actFrame">
@@ -2069,6 +2070,7 @@ function detailHTML(m, idx) {
 function renderMeals() {
   const list = $('mealList');
   $('copyYesterday').classList.toggle('hidden', todayMeals.length > 0);
+  renderCopyMeals();
   if (todayMeals.length === 0) {
     list.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:10px;">Noch nichts gegessen.</div>';
     return;
@@ -2923,6 +2925,30 @@ function copyYesterday() {
   ]);
 }
 
+/* Einzelne Mahlzeit von gestern übernehmen (nur Mahlzeiten, die heute noch leer sind) */
+function yesterdayStr() { const y = new Date(); y.setDate(y.getDate() - 1); return dstr(y); }
+function renderCopyMeals() {
+  const el = $('copyMeals'); if (!el) return;
+  const y = loadMeals(yesterdayStr());
+  const keys = Object.keys(MEAL_LABELS).filter(k => y.some(m => (m.meal || 'snack') === k) && !todayMeals.some(m => (m.meal || 'snack') === k));
+  if (!keys.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="eyebrow" style="margin:10px 0 6px;">VON GESTERN ÜBERNEHMEN</div><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;">` +
+    keys.map(k => `<button class="chip" onclick="copyMealFromYesterday('${k}')">${MEAL_LABELS[k].charAt(0) + MEAL_LABELS[k].slice(1).toLowerCase()}</button>`).join('') + '</div>';
+}
+function copyMealFromYesterday(key) {
+  const items = loadMeals(yesterdayStr()).filter(m => (m.meal || 'snack') === key);
+  if (!items.length) return;
+  const label = MEAL_LABELS[key].charAt(0) + MEAL_LABELS[key].slice(1).toLowerCase();
+  showDialog(label + ' übernehmen?', items.map(m => `${m.name} (${fmt(m.grams)} ${unitOf(m.name)})`).join('\n'), [
+    { text: 'Abbrechen' },
+    { text: 'Übernehmen', primary: true, action: () => {
+      const now = Date.now();
+      items.forEach((m, i) => todayMeals.push({ ...m, id: m.id, ts: now + i, meal: key }));
+      saveMeals(); refresh();
+    } }
+  ]);
+}
+
 /* ================= Manuell ================= */
 function openManual(barcode) {
   editingFood = null;
@@ -3056,13 +3082,32 @@ function dayBalance(ds, meals) {
   const st = Number(stepsLog[ds]) || 0;
   return dayTotals(meals).kcal - getTargets(st > 0 ? st : null, ds).cal;
 }
-function balanceHtml(list) {
+/* Balken pro Tag (rot = drüber, grün = drunter, blass = aufgefüllter Tag) + Linie = laufende Summe */
+function balanceChart(items) {
+  if (items.length < 2) return '';
+  const W = 300, H = 120, P = 6, mid = H / 2;
+  let run = 0; const cum = items.map(d => run += d.v);
+  const mx = Math.max(1, ...items.map(d => Math.abs(d.v))), mc = Math.max(1, ...cum.map(Math.abs));
+  const bw = (W - 2 * P) / items.length;
+  const bars = items.map((d, i) => {
+    const h = Math.abs(d.v) / mx * (mid - P);
+    return `<rect x="${(P + i * bw + bw * 0.15).toFixed(1)}" y="${(d.v > 0 ? mid - h : mid).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${Math.max(0.5, h).toFixed(1)}" style="fill:${d.v > 0 ? 'var(--red)' : 'var(--green)'};opacity:${d.fill ? 0.35 : 0.85}"/>`;
+  }).join('');
+  const line = cum.map((c, i) => `${(P + i * bw + bw / 2).toFixed(1)},${(mid - c / mc * (mid - P)).toFixed(1)}`).join(' ');
+  const f = ds => ds.slice(8) + '.' + ds.slice(5, 7) + '.';
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:10px;"><line x1="${P}" x2="${W - P}" y1="${mid}" y2="${mid}" style="stroke:var(--line)" stroke-width="1"/>${bars}<polyline points="${line}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linejoin="round"/></svg>
+    <div class="row mono" style="font-size:11px;color:var(--muted);justify-content:space-between;"><span>${f(items[0].ds)}</span><span>Linie = Summe</span><span>${f(items[items.length - 1].ds)}</span></div>`;
+}
+function balanceHtml(items, chartDays) {
+  items = items.slice().sort((a, b) => a.ds < b.ds ? -1 : 1);
+  const list = items.map(d => d.v);
   if (!list.length) return '<div class="note">Noch kein abgeschlossener Tag (heute zählt erst ab morgen).</div>';
   const sum = list.reduce((a, d) => a + d, 0), over = list.filter(d => d > 0).length;
   const kg = (Math.abs(sum) / 7700).toFixed(2).replace('.', ',');
   const big = `<div style="font-family:var(--font-d);font-size:24px;font-weight:600;color:${sum > 0 ? 'var(--red)' : 'var(--green)'};">${sum > 0 ? '+' : '−'}${fmt(Math.abs(sum))} kcal</div>`;
   return big + `<div>${sum > 0 ? 'zu viel' : 'unter dem Ziel'}, entspricht ca. <b>${kg} kg</b> ${sum > 0 ? 'mehr' : 'weniger'}</div>` +
-    `<div class="note" style="margin-top:4px;">${over} von ${list.length} ${list.length === 1 ? 'Tag' : 'Tagen'} über dem Ziel · Ø ${sum / list.length > 0 ? '+' : '−'}${fmt(Math.abs(sum / list.length))} kcal pro Tag. Heute zählt erst ab morgen.</div>`;
+    `<div class="note" style="margin-top:4px;">${over} von ${list.length} ${list.length === 1 ? 'Tag' : 'Tagen'} über dem Ziel · Ø ${sum / list.length > 0 ? '+' : '−'}${fmt(Math.abs(sum / list.length))} kcal pro Tag. Heute zählt erst ab morgen.</div>` +
+    (chartDays && items.length > chartDays ? `<div class="note" style="margin-top:8px;">Diagramm: letzte ${chartDays} Tage</div>` : '') + balanceChart(chartDays ? items.slice(-chartDays) : items);
 }
 function renderWeekRecap() {
   const wk = weekData(histWeekOff), dates = wk.dates;
@@ -3079,7 +3124,7 @@ function renderWeekRecap() {
   const row = (l, v, tg, u) => `<div class="vrow" style="display:flex;justify-content:space-between;padding:4px 0;"><span>${l}</span><b>Ø ${fmt(v)} ${u}</b><span class="note">Ziel ${fmt(tg)}</span></div>`;
   h += `<div class="frame col"><span class="eyebrow">Ø PRO TAG (${n} ${n === 1 ? 'Tag' : 'Tage'})</span>` +
     row('Kalorien', avg('kcal'), T.cal, 'kcal') + row('Fett', avg('fat'), T.fatT, 'g') + row('Kohlenhydrate', avg('carb'), T.carbT, 'g') + row('Protein', avg('prot'), T.prot, 'g') + fillNote + '</div>';
-  h += `<div class="frame col"><span class="eyebrow">KALORIEN-BILANZ DER WOCHE</span>${balanceHtml(counted.filter(d => d.ds < today).map(d => dayBalance(d.ds, d.meals)))}${fillNote}</div>`;
+  h += `<div class="frame col"><span class="eyebrow">KALORIEN-BILANZ DER WOCHE</span>${balanceHtml(counted.filter(d => d.ds < today).map(d => ({ ds: d.ds, v: dayBalance(d.ds, d.meals), fill: d.fill })))}${fillNote}</div>`;
   // Top 5
   const foods = {};
   wk.all.forEach(m => {
@@ -3132,7 +3177,7 @@ function renderHistory() {
     const d = new Date(ds + 'T12:00:00'), t = dayTotals(meals);
     if (st > 0) { sumS += st; cntS++; }
     if (meals.length) { sumK += t.kcal; sumP += t.prot; cnt++; gapDays++; }
-    if (meals.length && ds < today) bal.push(t.kcal - T.cal);
+    if (meals.length && ds < today) bal.push({ ds, v: t.kcal - T.cal });
     if (meals.length) microState(t).forEach(r => { if (!r.nodata) { const a = gapAcc[r.x.k] || (gapAcc[r.x.k] = { x: r.x, sum: 0, n: 0 }); a.sum += Math.min(r.pct, 2); a.n++; } });
     const month = d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }).toUpperCase();
     if (month !== lastMonth) { rows += `<div class="month">${month}</div>`; lastMonth = month; }
@@ -3154,7 +3199,7 @@ function renderHistory() {
     for (let ds = fb.first; ds < today; ds = dstr(new Date(Date.parse(ds + 'T12:00:00') + 864e5))) {
       if (loadMeals(ds).length) continue;
       fillN++; sumK += ft.kcal; sumP += ft.prot;
-      bal.push(dayBalance(ds, [fb.meal]));
+      bal.push({ ds, v: dayBalance(ds, [fb.meal]), fill: true });
     }
   }
   $('histRows').innerHTML = rows || '<div class="note" style="text-align:center;padding:20px 0;">Noch keine Einträge.</div>';
@@ -3165,21 +3210,32 @@ function renderHistory() {
     <div class="stat"><span class="eyebrow">Ø SCHRITTE</span><b>${cntS ? Math.round(sumS / cntS).toLocaleString('de-DE') : '–'}</b></div>`;
   const fillTxt = fillN ? `<div class="note" style="grid-column:1/-1;">${fillN} ${fillN === 1 ? 'leerer Tag zählt' : 'leere Tage zählen'} mit dem Median deiner eingetragenen Tage.</div>` : '';
   $('histSummary').insertAdjacentHTML('beforeend', fillTxt);
-  if ($('histBalance')) $('histBalance').innerHTML = balanceHtml(bal) + fillTxt.replace(' style="grid-column:1/-1;"', '');
+  if ($('histBalance')) $('histBalance').innerHTML = balanceHtml(bal, 30) + fillTxt.replace(' style="grid-column:1/-1;"', '');
 
-  const pts = Object.keys(weights).sort().map(d => ({ d, v: weights[d] }));
+  const pts = Object.keys(weights).filter(d => Number(weights[d]) > 0).sort().map(d => ({ d, v: Number(weights[d]) }));
   if (pts.length < 2) {
     $('weightChart').innerHTML = `<div class="note" style="text-align:center;padding:20px 0;">${pts.length ? `Aktuell ${pts[0].v} kg. ` : ''}Ein Verlauf erscheint ab 2 Tagen.</div>`;
   } else {
-    let mn = Math.min(...pts.map(p => p.v)), mx = Math.max(...pts.map(p => p.v));
+    /* Trend: geglätteter Schnitt (Halbwertszeit ca. 5 Tage), damit Wasserschwankungen weniger reinhauen */
+    const dnum = ds => Date.parse(ds + 'T00:00:00Z') / 864e5;
+    let tr = pts[0].v;
+    pts.forEach((p, i) => { if (i) tr += (1 - Math.pow(0.5, (dnum(p.d) - dnum(pts[i - 1].d)) / 5)) * (p.v - tr); p.t = tr; });
+    const first = pts[0], last = pts[pts.length - 1];
+    const tw = Number(profile.targetWeight), td = profile.targetDate;
+    const goal = tw > 0 && td && td > today ? { d: td, v: tw } : null;
+    const x0 = dnum(first.d), x1 = Math.max(dnum(last.d), dnum(today), goal ? dnum(goal.d) : 0);
+    const vals = pts.map(p => p.v).concat(goal ? [goal.v] : []);
+    let mn = Math.min(...vals), mx = Math.max(...vals);
     if (mx - mn < 1) { mn -= 0.5; mx += 0.5; }
-    const W = 300, H = 90, P = 8;
-    const X = i => P + i * (W - 2 * P) / (pts.length - 1), Y = v => H - P - (v - mn) / (mx - mn) * (H - 2 * P);
-    const line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
-    const dots = pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3" style="fill:var(--green);stroke:var(--card);stroke-width:1.5"/>`).join('');
-    const first = pts[0], last = pts[pts.length - 1], diff = last.v - first.v;
-    $('weightChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;"><polyline points="${line}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linejoin="round"/>${dots}</svg>
-      <div class="row mono" style="font-size:11px;color:var(--muted);"><span>${first.v} kg</span><span>${diff > 0 ? '+' : ''}${diff.toFixed(1)} kg</span><span>${last.v} kg</span></div>`;
+    const W = 300, H = 110, P = 8;
+    const X = ds => P + (dnum(ds) - x0) / Math.max(1, x1 - x0) * (W - 2 * P), Y = v => H - P - (v - mn) / (mx - mn) * (H - 2 * P);
+    const dots = pts.map(p => `<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="2.5" style="fill:var(--muted);opacity:.6"/>`).join('');
+    const trend = pts.map(p => `${X(p.d).toFixed(1)},${Y(p.t).toFixed(1)}`).join(' ');
+    const gl = goal ? `<line x1="${X(last.d).toFixed(1)}" y1="${Y(last.t).toFixed(1)}" x2="${X(goal.d).toFixed(1)}" y2="${Y(goal.v).toFixed(1)}" style="stroke:var(--green)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${X(goal.d).toFixed(1)}" cy="${Y(goal.v).toFixed(1)}" r="4" style="fill:var(--green)"/>` : '';
+    const diff = last.t - first.v, kg = v => v.toFixed(1).replace('.', ',');
+    $('weightChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${gl}${dots}<polyline points="${trend}" fill="none" style="stroke:var(--ink)" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <div class="row mono" style="font-size:11px;color:var(--muted);justify-content:space-between;"><span>${kg(first.v)} kg</span><span>Trend ${kg(last.t)} kg (${diff > 0 ? '+' : ''}${kg(diff)})</span><span>${goal ? 'Ziel ' + kg(goal.v) + ' kg' : kg(last.v) + ' kg'}</span></div>
+      <div class="note" style="margin-top:4px;">Punkte = Messungen, Linie = geglätteter Trend${goal ? `, grün gestrichelt = Weg zum Ziel bis ${fmtDateLong(goal.d)}` : ''}.</div>`;
   }
 
   let thisWeekK = 0, thisWeekP = 0, thisWeekCnt = 0, lastWeekK = 0, lastWeekP = 0, lastWeekCnt = 0;
