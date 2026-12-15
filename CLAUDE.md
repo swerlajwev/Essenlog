@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v50`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v51`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -36,7 +36,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Favoriten in der Suche (leeres Suchfeld): Top 8 der letzten 60 Tage (mind. 3×), Menge = lastGrams sonst Median; „+" trägt sofort ein (`favorites`/`favAdd`).
 - Verlauf TAG (v45, Entwurf V1 + Insgesamt-Kasten): „Insgesamt" (`histTotal`: Bilanz in kg laut Einträgen + Waage, Kacheln Ø kcal/Ø Eiweiß/Tage), Bilanz der letzten 30 Tage, Gewicht, Einträge vs. Waage, kompakte Tagesliste (`renderDayList`: eine Zeile pro Tag mit kcal-Balken, leere Tage „leer · Median", zuerst 14, „Ältere Tage" +30, antippen = `toggleDayEdit`; „+ NACHTRAGEN" öffnet Datumswahl `pickAddDate`). Kalender-Entwurf V2 wurde wieder verworfen.
 - Verlauf hat TAG | WOCHE | MONAT; Monat nutzt `renderWeekRecap` mit `periodData(monthDates(off))` plus Gewicht des Monats.
-- Design „E" (Übersicht, v40): Knopfreihe Schritte/Aktivität/Scan links, + HINZUFÜGEN rechts (v43); Streifen „Letzte 7 Tage" (`renderWeekStrip`, Klassen ok/over/empty/now; Behälter sind Buttons → `openStripDay`/`setViewDay`: der Tag wird in der Übersicht angezeigt wie heute, mit Banner „Zurück zu heute"); Ringkarte: Ring 140 px links mit „kcal offen" darunter (`.ringcol`), 4 Makro-Balken untereinander rechts (`mq-*`/`mb-*`); restliche Tageswerte in zuklappbarem `details.fold-values`; Mahlzeiten mit dünnem Farbstrich; Prognose-Rahmen getönt (`.frame.tint`); Taskleiste nur Text, aktiver Tab mit Lime-Glow (`#bottomNav button.active::before`). Entwürfe liegen im Design-Canvas „Essenlog Design-Entwürfe".
+- Design „E" (Übersicht, v40): Knopfreihe Schritte/Aktivität/Scan links, + HINZUFÜGEN rechts (v43); Streifen „Letzte 7 Tage" (`renderWeekStrip`, Klassen ok/over/empty/now; Behälter sind Buttons → `openStripDay`/`setViewDay`: der Tag wird in der Übersicht angezeigt wie heute, mit hervorgehobenem Datum und „Zurück zu heute"); Ringkarte: Ring 140 px links mit „kcal offen" darunter (`.ringcol`), 4 Makro-Balken untereinander rechts (`mq-*`/`mb-*`); restliche Tageswerte in zuklappbarem `details.fold-values`; Mahlzeiten mit dünnem Farbstrich; Prognose-Rahmen getönt (`.frame.tint`); Taskleiste nur Text, aktiver Tab mit Lime-Glow (`#bottomNav button.active::before`). Entwürfe liegen im Design-Canvas „Essenlog Design-Entwürfe".
 - Animationen (v41): `animLater` verzögert beim ersten Anzeigen (bis `elAnimReady`), Ring und Makro-Balken füllen sich mit Nachfedern; 7-Tage-Behälter füllen sich wie Wasser, nur heute mit Welle (`WAVE_SVG`), steigt der Pegel → Klasse `slosh`; `renderWeekStrip` baut nur einmal pro Tag auf und ändert dann nur die Pegel. `prefers-reduced-motion` schaltet alles ab.
 - Scanner: Taschenlampe über html5-qrcode `torchFeature()` (`toggleTorch`), Knopf nur sichtbar, wenn die Kamera eine hat.
 - Welle im heutigen Behälter schwappt umso stärker, je mehr kcal dazukommen (`--slosh-h`/`--slosh-t`, bis 900 kcal).
@@ -45,7 +45,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Tempo (v44): `loadMeals` speichert eingelesene Tage zwischen (`_mealCache`, ungültig bei `mealsRev`-Änderung, gibt Kopie des Arrays zurück). Wer direkt `localStorage` für Mahlzeiten schreibt, muss `mealsRev++` machen.
 - Übersicht kann einen anderen Tag zeigen (v47): `viewDay` (null = heute), `curDay()`; `todayMeals` hält dann diesen Tag, `saveMeals` schreibt dorthin, `mealsOf` beachtet das. Ziel/Schritte/Aktivitäten/Eintragen gelten für den angezeigten Tag; „Von gestern" und Wiege-Erinnerung nur bei heute. Für die Übersicht nie fest `today` verwenden.
 - `.dr-line` Namensspalte 108 px.
-- Banner „Du siehst …" sitzt in der mitlaufenden `.topbar` (bleibt beim Scrollen sichtbar). Taskleiste (v50): `padding-bottom:max(var(--sab),6px)`, Buttons 13/9 px, damit sie am Handy tiefer sitzt; `#app` unten 84 px + sab.
+- Anderer Tag in der Übersicht (v51): kein Banner mehr, das Datum über „Übersicht" wird lime hinterlegt (`#todayDate.past`) und daneben steht „Zurück zu heute ›" (`#backToday`), beides in der mitlaufenden `.topbar`. Taskleiste (v50): `padding-bottom:max(var(--sab),6px)`, Buttons 13/9 px, damit sie am Handy tiefer sitzt; `#app` unten 84 px + sab.
 - Dark Mode: Hintergründe immer über `var(--card)`/`var(--bg)`/`var(--track)`, keine festen Farben.
 Wochen- und Tagesansicht, Mahlzeiten (Frühstück/Mittag/Abend/Snack), aufklappbare Nährwert-Details pro Eintrag, Verschieben per Maus-Drag&Drop (PC) bzw. „Verschieben nach"-Knöpfen (Handy), Supplements als eigene Lebensmittel (Ashwagandha, Pre-Workout), Barcode-Scan, Gewichtsziel-Planer mit Reglern, Prognose.
 
