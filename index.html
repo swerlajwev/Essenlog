@@ -42,12 +42,6 @@
   .col{display:flex;flex-direction:column;gap:9px;}
   .bar{height:8px;background:var(--track);width:100%;}
   .bar i{display:block;height:8px;}
-  /* Leichter Glow für alle Balken: eine unscharfe Kopie in der Balkenfarbe hinter dem Balken (background:inherit nimmt die Farbe mit) */
-  .bar,.mbar,.dl-bar{position:relative;z-index:0;}
-  .bar i,.mbar i,.dl-bar i{position:relative;}
-  .bar i::after,.mbar i::after,.dl-bar i::after{content:"";position:absolute;inset:-1px 0;background:inherit;filter:blur(5px);opacity:.38;z-index:-1;pointer-events:none;border-radius:inherit;}
-  [data-theme="dark"] .bar i::after,[data-theme="dark"] .mbar i::after,[data-theme="dark"] .dl-bar i::after{opacity:.6;filter:blur(6px);}
-  @media (prefers-reduced-transparency: reduce){ .bar i::after,.mbar i::after,.dl-bar i::after{display:none;} }
 
   .btn-group{display:flex; gap:8px;}
   .btn{height:44px;padding:0 16px;border:0;background:var(--lime);color:#000;font-family:var(--font-d);font-size:14px;font-weight:600;letter-spacing:.1em;cursor:pointer; touch-action: manipulation;}
@@ -3384,7 +3378,7 @@ function balanceChart(items) {
     `<text x="${L - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end" font-size="8" font-family="JetBrains Mono, monospace" style="fill:var(--muted)">${v === 0 ? 'ZIEL' : (v > 0 ? '+' : '−') + Math.abs(v)}</text>`).join('');
   const bars = items.map((d, i) => {
     const y = Y(d.v), h = Math.abs(y - mid);
-    return `<rect x="${(L + i * bw + bw * 0.15).toFixed(1)}" y="${(d.v > 0 ? y : mid).toFixed(1)}" width="${Math.max(1, bw * 0.7).toFixed(1)}" height="${Math.max(0.8, h).toFixed(1)}" style="fill:${d.v > 0 ? 'var(--red)' : 'var(--green)'};opacity:${d.fill ? 0.3 : 0.9};${d.fill ? '' : `filter:drop-shadow(0 0 2.5px ${d.v > 0 ? 'var(--red)' : 'var(--green)'})`}"><title>${shortDate(d.ds)}: ${d.v > 0 ? '+' : '−'}${fmt(Math.abs(d.v))} kcal${d.fill ? ' (leerer Tag)' : ''}</title></rect>`;
+    return `<rect x="${(L + i * bw + bw * 0.15).toFixed(1)}" y="${(d.v > 0 ? y : mid).toFixed(1)}" width="${Math.max(1, bw * 0.7).toFixed(1)}" height="${Math.max(0.8, h).toFixed(1)}" style="fill:${d.v > 0 ? 'var(--red)' : 'var(--green)'};opacity:${d.fill ? 0.3 : 0.9}"><title>${shortDate(d.ds)}: ${d.v > 0 ? '+' : '−'}${fmt(Math.abs(d.v))} kcal${d.fill ? ' (leerer Tag)' : ''}</title></rect>`;
   }).join('');
   const f = ds => ds.slice(8) + '.' + ds.slice(5, 7) + '.';
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:12px;" role="img" aria-label="Kalorien über oder unter dem Ziel pro Tag">${grid}${bars}
