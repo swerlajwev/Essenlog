@@ -392,7 +392,7 @@
     </div>
     <div class="mono hidden" style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:6px;" id="tlToday"></div>
 
-    <details class="frame col fold-values">
+    <details class="frame col fold-values" id="foldValues" open>
       <summary class="eyebrow" id="valuesTitle">TAGESWERTE</summary>
       <div class="vlist" style="margin-top:12px;">
       <div class="vrow"><div class="vh"><span>Fett</span><b id="v-fat">0 / 0</b></div><div class="bar"><i id="b-fat" style="background:var(--amber);"></i></div></div>
@@ -4172,6 +4172,12 @@ function init() {
   fillMacroOv();
   updateDietUI();
   renderRecipes();
+  /* „Alle Tageswerte“: standardmäßig offen, danach so wie zuletzt gelassen */
+  const fv = $('foldValues');
+  if (fv) {
+    try { fv.open = localStorage.getItem('el_ui_values_open') !== '0'; } catch (e) {}
+    fv.addEventListener('toggle', () => { try { localStorage.setItem('el_ui_values_open', fv.open ? '1' : '0'); } catch (e) {} });
+  }
   refresh();
   renderBackupInfo();
   try { const m = sessionStorage.getItem('essenlog_importmsg'); if (m) { sessionStorage.removeItem('essenlog_importmsg'); setTimeout(() => showDialog('Backup', m, [{ text: 'OK', primary: true }]), 400); } } catch (e) {}
