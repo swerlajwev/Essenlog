@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v52`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v53`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -34,7 +34,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Übersicht: Wiege-Erinnerung mit Eingabefeld (`renderQuickWeigh`/`quickWeigh`), solange heute keine Messung da ist.
 - „Von gestern übernehmen": Mahlzeit-Chip klappt die Einträge von gestern auf, jeder einzeln per „+" (mit Rückgängig) oder „Alle" (mit Nachfrage); schon übernommene (gleiche id + Menge in derselben Mahlzeit) werden ausgeblendet (`copyLeft`).
 - Favoriten in der Suche (leeres Suchfeld): Top 8 der letzten 60 Tage (mind. 3×), Menge = lastGrams sonst Median; „+" trägt sofort ein (`favorites`/`favAdd`).
-- Verlauf TAG (v45, Entwurf V1 + Insgesamt-Kasten): „Insgesamt" (`histTotal`: Bilanz in kg laut Einträgen + Waage, Kacheln Ø kcal/Ø Eiweiß/Tage), Bilanz der letzten 30 Tage, Gewicht, Einträge vs. Waage, kompakte Tagesliste (`renderDayList`: eine Zeile pro Tag mit kcal-Balken, leere Tage „leer · Median", zuerst 14, „Ältere Tage" +30, antippen = `toggleDayEdit`; „+ NACHTRAGEN" öffnet Datumswahl `pickAddDate`). Kalender-Entwurf V2 wurde wieder verworfen.
+- Verlauf TAG (v45, Entwurf V1 + Insgesamt-Kasten): „Insgesamt" (weiß mit 3 px Lime-Rahmen `.limeframe`, v53; `histTotal`: Bilanz in kg laut Einträgen + Waage, Kacheln Ø kcal/Ø Eiweiß/Tage), Bilanz der letzten 30 Tage, Gewicht, Einträge vs. Waage, kompakte Tagesliste (`renderDayList`: eine Zeile pro Tag mit kcal-Balken, leere Tage „leer · Median", zuerst 14, „Ältere Tage" +30, antippen = `toggleDayEdit`; „+ NACHTRAGEN" öffnet Datumswahl `pickAddDate`). Kalender-Entwurf V2 wurde wieder verworfen.
 - Verlauf hat TAG | WOCHE | MONAT; Monat nutzt `renderWeekRecap` mit `periodData(monthDates(off))` plus Gewicht des Monats.
 - Design „E" (Übersicht, v40): Knopfreihe Schritte/Aktivität/Scan links, + HINZUFÜGEN rechts (v43); Streifen „Letzte 7 Tage" (`renderWeekStrip`, Klassen ok/over/empty/now; Behälter sind Buttons → `openStripDay`/`setViewDay`: der Tag wird in der Übersicht angezeigt wie heute, mit hervorgehobenem Datum und „Zurück zu heute"); Ringkarte: Ring 140 px links mit „kcal offen" darunter (`.ringcol`), 4 Makro-Balken untereinander rechts (`mq-*`/`mb-*`); restliche Tageswerte in zuklappbarem `details.fold-values`; Mahlzeiten mit dünnem Farbstrich; Prognose-Rahmen getönt (`.frame.tint`); Taskleiste nur Text, aktiver Tab mit Lime-Glow (`#bottomNav button.active::before`). Entwürfe liegen im Design-Canvas „Essenlog Design-Entwürfe".
 - Animationen (v41): `animLater` verzögert beim ersten Anzeigen (bis `elAnimReady`), Ring und Makro-Balken füllen sich mit Nachfedern; 7-Tage-Behälter füllen sich wie Wasser, nur heute mit Welle (`WAVE_SVG`), steigt der Pegel → Klasse `slosh`; `renderWeekStrip` baut nur einmal pro Tag auf und ändert dann nur die Pegel. `prefers-reduced-motion` schaltet alles ab.

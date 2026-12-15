@@ -241,6 +241,8 @@
   .wd.now span{color:var(--ink);font-weight:700;}
   .frame.tint{background:var(--lime-tint) !important;}
   #histSummary{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .frame.limeframe{border:3px solid var(--lime) !important;}
+  .frame.limeframe::before,.frame.limeframe::after{display:none;}
   .sr-date{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
   .dl-month{font-family:var(--font-m);font-size:10px;letter-spacing:.15em;color:var(--muted);margin:12px 0 2px;}
   .dl-row{display:grid;grid-template-columns:92px minmax(0,1fr) 104px;gap:8px;align-items:center;width:100%;padding:10px 0;background:none;border:0;border-top:1px solid var(--track);color:var(--ink);text-align:left;cursor:pointer;min-height:44px;}
@@ -422,7 +424,7 @@
     <div class="btn-group" style="width:100%;margin-bottom:12px;"><button class="btn" data-hm="day" onclick="setHistMode('day')" style="flex:1;">TAG</button><button class="btn btn-outline" data-hm="week" onclick="setHistMode('week')" style="flex:1;">WOCHE</button><button class="btn btn-outline" data-hm="month" onclick="setHistMode('month')" style="flex:1;">MONAT</button></div>
     <div id="histWeekWrap" class="hidden"></div>
     <div id="histDayWrap">
-    <div class="frame col tint">
+    <div class="frame col limeframe">
       <span class="eyebrow">INSGESAMT</span>
       <div id="histTotal"></div>
       <div class="stat-grid" id="histSummary"></div>
