@@ -215,7 +215,12 @@
   .mbar i.over{background:var(--red) !important;}
   .wstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
   .wd{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;min-height:44px;}
-  .wd:active .wb{transform:scale(.95);} .wd .wb{transition:transform .12s;}
+  .wd:active .wb{transform:scale(.95);}
+  .wd.sel .wb{outline:2px solid var(--lime);outline-offset:1px;box-shadow:0 0 12px rgba(163,230,53,.75);}
+  .wd.sel span{color:var(--ink);font-weight:700;}
+  .view-banner{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:10px;background:var(--ink);color:var(--bg);font-family:var(--font-m);font-size:12px;}
+  .view-banner.hidden{display:none;}
+  .dr-line{grid-template-columns:108px minmax(0,1fr) 104px !important;} .wd .wb{transition:transform .12s;}
   .wd .wb{width:100%;height:36px;background:var(--track);display:flex;align-items:flex-end;overflow:hidden;}
   .wd .wb i{display:block;width:100%;position:relative;color:var(--lime);background:currentColor;transition:height 1.1s cubic-bezier(.22,1,.36,1), color .4s;}
   .wd.now .wb{outline:2px solid var(--ink);outline-offset:1px;}
@@ -328,6 +333,10 @@
 
 <div id="app">
   <div id="tab-home">
+    <div id="viewBanner" class="hidden view-banner" role="status">
+      <span id="viewBannerTxt">Du siehst einen anderen Tag</span>
+      <button class="btn btn-sm" onclick="setViewDay(null)">ZURÜCK ZU HEUTE</button>
+    </div>
     <div class="row topbar" style="align-items:flex-end;flex-wrap:wrap;gap:8px;">
       <div><div class="eyebrow" id="todayDate">HEUTE</div><h1 class="display">ÜBERSICHT</h1></div>
       <div id="checkList" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-left:auto;"></div>
@@ -1455,8 +1464,12 @@ const loadMeals = d => {
   if (!v) { v = jget('essenlog_meals_' + d, []).map(migrate); _mealCache.set(d, v); }
   return v.slice();
 };
+/* Übersicht kann einen anderen Tag zeigen (viewDay, null = heute). todayMeals hält dann die Einträge dieses Tages,
+   saveMeals schreibt in diesen Tag. Immer über curDay() bzw. mealsOf() gehen, nie fest „today“ für die Übersicht. */
+let viewDay = null;
+const curDay = () => viewDay || today;
 let todayMeals = loadMeals(today);
-const saveMeals = () => jset('essenlog_meals_' + today, todayMeals);
+const saveMeals = () => jset('essenlog_meals_' + curDay(), todayMeals);
 
 function buildIndex() {
   blsSet = new Set(blsData.map(f => f.id));
@@ -1731,7 +1744,7 @@ function goalWarning(T) {
 /* Übersicht: Erinnerung zum Wiegen, solange heute noch keine Messung da ist */
 function renderQuickWeigh() {
   const el = $('quickWeigh'); if (!el) return;
-  const has = Number(weights[today]) > 0;
+  const has = Number(weights[today]) > 0 || !!viewDay;
   el.classList.toggle('hidden', has);
   if (has) return;
   const last = Object.keys(weights).filter(d => d < today && Number(weights[d]) > 0).sort().pop();
@@ -1931,7 +1944,7 @@ function weekDates(off) {
   const wd = (new Date(today + 'T12:00:00').getDay() + 6) % 7, mon = addD(today, -wd + off * 7);
   return Array.from({ length: 7 }, (_, i) => addD(mon, i));
 }
-const mealsOf = ds => ds === today ? todayMeals : loadMeals(ds);
+const mealsOf = ds => ds === curDay() ? todayMeals : loadMeals(ds);
 function monthDates(off) {
   const d = new Date(today + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() + off);
   const y = d.getFullYear(), m = d.getMonth(), n = new Date(y, m + 1, 0).getDate();
@@ -2065,8 +2078,9 @@ function refreshAdapt() {
 }
 function calcAll() {
   refreshAdapt();
-  const sc = todaySteps(), T = getTargets(sc);
-  dtSave(today, T);
+  const sc = viewDay ? (Number(stepsLog[viewDay]) || null) : todaySteps(), T = viewDay ? getTargets(sc, viewDay) : getTargets(sc);
+  if (!viewDay) dtSave(today, T);
+  renderViewBanner();
   renderGoalExtras(T);
   updateStepBtn();
   renderActs();
@@ -2155,16 +2169,22 @@ function calcAll() {
 
 /* Übersicht: Streifen mit den letzten 7 Tagen. Jeder Behälter füllt sich wie Wasser (kcal im Verhältnis zum Tagesziel).
    Nur der heutige Behälter hat eine Welle; steigt sein Pegel, schwappt er kurz nach. Aufbau einmal, danach nur Pegel ändern. */
-/* Antippen eines Behälters: heute → zu den heutigen Mahlzeiten scrollen, andere Tage → im Verlauf aufklappen */
-function openStripDay(ds) {
-  if (ds === today) { const m = $('mealList'); if (m) m.closest('.frame').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  switchTab('history');
-  if (histMode !== 'day') setHistMode('day'); else renderHistory();
-  const days = renderDayList.days || [], i = days.indexOf(ds);
-  if (i >= dayListLimit) { dayListLimit = i + 1; renderDayList(); }
-  const ed = $('hist-edit-' + ds);
-  if (ed && ed.classList.contains('hidden')) toggleDayEdit(ds);
-  setTimeout(() => { const row = ed && ed.closest('.dl-day'); if (row) row.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+/* Antippen eines Behälters: dieser Tag wird in der Übersicht angezeigt, als wäre er heute. Heute antippen = zurück. */
+function setViewDay(ds) {
+  viewDay = ds && ds !== today ? ds : null;
+  todayMeals = loadMeals(curDay());
+  if (viewMode !== 'day') { viewMode = 'day'; try { localStorage.setItem('el_ui_viewmode', 'day'); } catch (e) {} }
+  if (typeof syncToggles === 'function') syncToggles();
+  refresh();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function openStripDay(ds) { setViewDay(ds === curDay() && viewDay ? null : ds); }
+function renderViewBanner() {
+  const b = $('viewBanner'); if (!b) return;
+  b.classList.toggle('hidden', !viewDay);
+  const lbl = new Date(curDay() + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'short' }).toUpperCase();
+  $('todayDate').textContent = viewDay ? lbl : new Date().toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'short' }).toUpperCase();
+  if (viewDay) $('viewBannerTxt').textContent = 'Du siehst ' + new Date(viewDay + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
 }
 const WAVE_SVG = '<svg class="wave" viewBox="0 0 40 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3 Q5 0 10 3 T20 3 T30 3 T40 3 V6 H0Z"/></svg>';
 function renderWeekStrip() {
@@ -2180,7 +2200,7 @@ function renderWeekStrip() {
     const ds = c.dataset.ds, meals = mealsOf(ds), k = dayTotals(meals).kcal, st = Number(stepsLog[ds]) || 0;
     const tg = ds === today ? getTargets(todaySteps()).cal : getTargets(st > 0 ? st : null, ds).cal;
     const r = tg > 0 ? Math.min(1, k / tg) : 0;
-    c.className = 'wd' + (ds === today ? ' now' : '') + (!meals.length ? ' empty' : k > tg * 1.05 ? ' over' : ' ok');
+    c.className = 'wd' + (ds === today ? ' now' : '') + (ds === viewDay ? ' sel' : '') + (!meals.length ? ' empty' : k > tg * 1.05 ? ' over' : ' ok');
     c.title = `${shortDate(ds)}: ${Math.round(k)} / ${tg} kcal`;
     c.setAttribute('aria-label', `${ds === today ? 'Heute' : shortDate(ds)}: ${Math.round(k)} von ${tg} kcal, Tag anzeigen`);
     const h = Math.round((meals.length ? Math.max(r, .06) : 0) * 100), w = c.querySelector('i');
@@ -2224,7 +2244,7 @@ function detailHTML(m, idx) {
 }
 function renderMeals() {
   const list = $('mealList');
-  $('copyYesterday').classList.toggle('hidden', todayMeals.length > 0);
+  $('copyYesterday').classList.toggle('hidden', todayMeals.length > 0 || !!viewDay);
   renderCopyMeals();
   if (todayMeals.length === 0) {
     list.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:10px;">Noch nichts gegessen.</div>';
@@ -2490,12 +2510,12 @@ function logWeight() {
 }
 let stepsDate = null;
 function updateStepBtn() {
-  const sc = todaySteps(), el = $('stepBtnTxt');
+  const sc = viewDay ? (Number(stepsLog[viewDay]) || null) : todaySteps(), el = $('stepBtnTxt');
   if (el) el.textContent = sc ? sc.toLocaleString('de-DE') : '';
 }
 function shortDate(ds) { return ds.slice(8) + '.' + ds.slice(5, 7) + '.'; }
 function openSteps(ds) {
-  stepsDate = (typeof ds === 'string' && ds) ? ds : today;
+  stepsDate = (typeof ds === 'string' && ds) ? ds : curDay();
   const isToday = stepsDate === today;
   const cur = isToday ? (todaySteps() || 0) : (Number(stepsLog[stepsDate]) || 0);
   $('stepsTitle').textContent = isToday ? 'Schritte heute' : 'Schritte am ' + shortDate(stepsDate);
@@ -2542,18 +2562,18 @@ function actDelete(ds, id) {
 }
 function renderActs() {
   const fr = $('actFrame'); if (!fr) return;
-  const l = actList(today);
+  const l = actList(curDay());
   fr.classList.toggle('hidden', !l.length);
   if (!l.length) return;
   $('actList').innerHTML = l.map(a => `<div class="meal-item"><div class="txt"><div class="name">${esc(a.name)}</div><div class="macros">${a.min} min · ${actLabel(a)}</div></div><button data-actdel="${a.id}" onclick="actDelete('${today}','${a.id}')" aria-label="Aktivität löschen">&times;</button></div>`).join('')
-    + `<div class="note">Zusammen +${actKcal(today)} kcal, schon im Tagesziel drin.</div>`;
+    + `<div class="note">Zusammen +${actKcal(curDay())} kcal, schon im Tagesziel drin.</div>`;
 }
 function actRenderExisting() {
   const l = actList(actDate);
   $('actExisting').innerHTML = l.length ? l.map(a => `<div class="row mono" style="font-size:12px;align-items:center;gap:8px;"><span style="flex:1;">${esc(a.name)} · ${a.min} min · ${actLabel(a)}</span><button type="button" onclick="actDelete('${actDate}','${a.id}')" aria-label="Löschen" style="border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;">&times;</button></div>`).join('') : '';
 }
 function openAct(ds) {
-  actDate = (typeof ds === 'string' && ds) ? ds : today;
+  actDate = (typeof ds === 'string' && ds) ? ds : curDay();
   $('actTitle').textContent = actDate === today ? 'Aktivität heute' : 'Aktivität am ' + shortDate(actDate);
   $('actSelect').innerHTML = ACT_TPL.map((t, i) => `<option value="${i}">${esc(t.n)}</option>`).join('');
   $('actMin').value = ''; $('actKcal').value = ''; $('actName').value = ''; actKcalEdited = false;
@@ -3131,6 +3151,7 @@ function copyLeft(key) {
 const mealName = k => MEAL_LABELS[k].charAt(0) + MEAL_LABELS[k].slice(1).toLowerCase();
 function renderCopyMeals() {
   const el = $('copyMeals'); if (!el) return;
+  if (viewDay) { el.innerHTML = ''; return; }
   const keys = Object.keys(MEAL_LABELS).filter(k => copyLeft(k).length);
   if (!keys.includes(copyOpen)) copyOpen = null;
   if (!keys.length) { el.innerHTML = ''; return; }
@@ -3479,7 +3500,7 @@ function renderHistory() {
   let sumK = 0, sumP = 0, cnt = 0, sumS = 0, cntS = 0;
   const gapAcc = {}; let gapDays = 0; const bal = [];
   days.forEach(ds => {
-    const meals = ds === today ? todayMeals : loadMeals(ds);
+    const meals = mealsOf(ds);
     const st = Number(stepsLog[ds]) || 0;
     const T = getTargets(st > 0 ? st : null, ds);
     if (!meals.length && !(st > 0)) return;
@@ -3621,7 +3642,7 @@ function toggleDayEdit(ds) {
   const el = $('hist-edit-' + ds);
   if (!el) return;
   if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
-  const meals = ds === today ? todayMeals : loadMeals(ds);
+  const meals = mealsOf(ds);
   if (!meals.length) {
     el.innerHTML = dayButtons(ds) + dayDetailHtml(ds, meals) + '<div class="note" style="padding:6px;">Keine Einträge.</div>';
   } else {
@@ -3637,12 +3658,12 @@ function toggleDayEdit(ds) {
   el.classList.remove('hidden');
 }
 function deleteMealFromDay(ds, idx) {
-  const list = ds === today ? todayMeals : loadMeals(ds);
+  const list = mealsOf(ds);
   const nm = list[idx] ? list[idx].name : 'Eintrag';
   showDialog('Löschen', `„${nm}“ wirklich löschen?`, [
     { text: 'Abbrechen' },
     { text: 'Löschen', primary: true, action: () => {
-      if (ds === today) { todayMeals.splice(idx, 1); saveMeals(); refresh(); }
+      if (ds === curDay()) { todayMeals.splice(idx, 1); saveMeals(); refresh(); }
       else { const m = loadMeals(ds); m.splice(idx, 1); jset('essenlog_meals_' + ds, m); }
       const el = $('hist-edit-' + ds);
       if (el) { el.classList.add('hidden'); toggleDayEdit(ds); }
@@ -3654,7 +3675,7 @@ function deleteAllFromDay(ds) {
   showDialog('Löschen', 'Alle Einträge dieses Tages löschen?', [
     { text: 'Abbrechen' },
     { text: 'Löschen', primary: true, action: () => {
-      if (ds === today) { todayMeals = []; saveMeals(); refresh(); }
+      if (ds === curDay()) { todayMeals = []; saveMeals(); refresh(); }
       else { jset('essenlog_meals_' + ds, []); }
       renderHistory();
     } }
