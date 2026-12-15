@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v49`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v50`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -45,6 +45,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Tempo (v44): `loadMeals` speichert eingelesene Tage zwischen (`_mealCache`, ungültig bei `mealsRev`-Änderung, gibt Kopie des Arrays zurück). Wer direkt `localStorage` für Mahlzeiten schreibt, muss `mealsRev++` machen.
 - Übersicht kann einen anderen Tag zeigen (v47): `viewDay` (null = heute), `curDay()`; `todayMeals` hält dann diesen Tag, `saveMeals` schreibt dorthin, `mealsOf` beachtet das. Ziel/Schritte/Aktivitäten/Eintragen gelten für den angezeigten Tag; „Von gestern" und Wiege-Erinnerung nur bei heute. Für die Übersicht nie fest `today` verwenden.
 - `.dr-line` Namensspalte 108 px.
+- Banner „Du siehst …" sitzt in der mitlaufenden `.topbar` (bleibt beim Scrollen sichtbar). Taskleiste (v50): `padding-bottom:max(var(--sab),6px)`, Buttons 13/9 px, damit sie am Handy tiefer sitzt; `#app` unten 84 px + sab.
 - Dark Mode: Hintergründe immer über `var(--card)`/`var(--bg)`/`var(--track)`, keine festen Farben.
 Wochen- und Tagesansicht, Mahlzeiten (Frühstück/Mittag/Abend/Snack), aufklappbare Nährwert-Details pro Eintrag, Verschieben per Maus-Drag&Drop (PC) bzw. „Verschieben nach"-Knöpfen (Handy), Supplements als eigene Lebensmittel (Ashwagandha, Pre-Workout), Barcode-Scan, Gewichtsziel-Planer mit Reglern, Prognose.
 
