@@ -240,9 +240,14 @@
   .wd span{font-family:var(--font-m);font-size:10px;color:var(--muted);}
   .wd.now span{color:var(--ink);font-weight:700;}
   .frame.tint{background:var(--lime-tint) !important;}
-  #histSummary{grid-template-columns:repeat(3,minmax(0,1fr));}
-  .frame.limeframe{border:3px solid var(--lime) !important;}
-  .frame.limeframe::before,.frame.limeframe::after{display:none;}
+  #histSummary{grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px;}
+  #histSummary .stat{padding:8px 6px;} #histSummary .stat .eyebrow{font-size:9px;letter-spacing:.04em;}
+  .tot-bar{height:12px;background:var(--track);} .tot-bar i{display:block;height:12px;background:var(--lime);}
+  .tot-cmp{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--track);}
+  .tot-cmp>div{padding:10px 12px;display:flex;flex-direction:column;gap:2px;}
+  .tot-cmp>div+div{border-left:1px solid var(--track);background:var(--lime-tint);}
+  .tot-cmp span{font-family:var(--font-m);font-size:10px;letter-spacing:.1em;color:var(--muted);}
+  .tot-cmp b{font-family:var(--font-d);font-size:24px;font-weight:600;}
   .sr-date{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
   .dl-month{font-family:var(--font-m);font-size:10px;letter-spacing:.15em;color:var(--muted);margin:12px 0 2px;}
   .dl-row{display:grid;grid-template-columns:92px minmax(0,1fr) 104px;gap:8px;align-items:center;width:100%;padding:10px 0;background:none;border:0;border-top:1px solid var(--track);color:var(--ink);text-align:left;cursor:pointer;min-height:44px;}
@@ -252,7 +257,7 @@
   .dl-row.fill .dl-bar i{opacity:.35;}
   .dl-val{text-align:right;font-family:var(--font-m);font-size:11px;} .dl-val b{font-size:13px;} .dl-val span{color:var(--muted);}
   .dl-row.over .dl-val b{color:var(--red);}
-  .tot-big{font-family:var(--font-d);font-size:34px;font-weight:600;line-height:1.1;}
+  .tot-big{font-family:var(--font-d);font-size:28px;font-weight:600;line-height:1.1;}
   [data-theme="dark"] .frame.tint{background:var(--lime-tint) !important;}
   details.fold-values summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;}
   details.fold-values summary::-webkit-details-marker{display:none;}
@@ -424,9 +429,8 @@
     <div class="btn-group" style="width:100%;margin-bottom:12px;"><button class="btn" data-hm="day" onclick="setHistMode('day')" style="flex:1;">TAG</button><button class="btn btn-outline" data-hm="week" onclick="setHistMode('week')" style="flex:1;">WOCHE</button><button class="btn btn-outline" data-hm="month" onclick="setHistMode('month')" style="flex:1;">MONAT</button></div>
     <div id="histWeekWrap" class="hidden"></div>
     <div id="histDayWrap">
-    <div class="frame col limeframe">
-      <span class="eyebrow">INSGESAMT</span>
-      <div id="histTotal"></div>
+    <div class="frame col">
+      <div id="histTotal" class="col" style="gap:12px;"></div>
       <div class="stat-grid" id="histSummary"></div>
     </div>
     <div class="frame col">
@@ -3524,10 +3528,22 @@ function renderHistory() {
   /* INSGESAMT: Bilanz in kg laut Einträgen, dazu was die Waage im selben Zeitraum sagt */
   const balSum = bal.reduce((a, x) => a + x.v, 0), kgS = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
   const wIn = Object.keys(weights).filter(d => Number(weights[d]) > 0 && (!fb.first || d >= fb.first)).sort();
-  const scaleTxt = wIn.length >= 2 ? `Waage: ${kgS(Number(weights[wIn[wIn.length - 1]]) - Number(weights[wIn[0]])).replace(/0$/, '')} kg` : 'Waage: noch zu wenig Messungen';
-  $('histTotal').innerHTML = bal.length
-    ? `<div class="row" style="align-items:baseline;gap:10px;justify-content:flex-start;flex-wrap:wrap;"><b class="tot-big" style="color:${balSum > 0 ? 'var(--red)' : 'var(--green)'}">${kgS(balSum / 7700)} kg</b><span class="note">laut Einträgen · ${scaleTxt}</span></div>`
-    : '<div class="note">Noch kein abgeschlossener Tag.</div>';
+  /* Entwurf D: Start → jetzt (Waage), Balken bis zum Zielgewicht, darunter Einträge vs. Waage nebeneinander */
+  const kg1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+  const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±');
+  const w0 = wIn.length ? Number(weights[wIn[0]]) : null, w1 = wIn.length ? Number(weights[wIn[wIn.length - 1]]) : null;
+  const wDiff = wIn.length >= 2 ? w1 - w0 : null, goalW = Number(profile.targetWeight) > 0 ? Number(profile.targetWeight) : null;
+  const since = fb.first || wIn[0];
+  let h = `<span class="eyebrow">INSGESAMT${since ? ' · SEIT ' + shortDate(since) : ''}</span>`;
+  if (wIn.length >= 2) {
+    h += `<div class="row" style="align-items:baseline;gap:10px;"><b class="tot-big">${kg1(w0)} → ${kg1(w1)} kg</b><b class="mono" style="font-size:13px;color:${wDiff <= 0 ? 'var(--green)' : 'var(--red)'}">${sgn(wDiff)}${kg1(Math.abs(wDiff))} kg</b></div>`;
+    if (goalW && Math.abs(w0 - goalW) > 0.05) {
+      const pct = Math.max(0, Math.min(100, (w0 - w1) / (w0 - goalW) * 100));
+      h += `<div><div class="tot-bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="row mono" style="font-size:10px;color:var(--muted);margin-top:4px;"><span>START ${kg1(w0)}</span><span>${Math.round(pct)} % GESCHAFFT</span><span>ZIEL ${kg1(goalW)}</span></div></div>`;
+    }
+  } else if (w1) h += `<div class="row" style="align-items:baseline;gap:10px;justify-content:flex-start;"><b class="tot-big">${kg1(w1)} kg</b><span class="note">Ab 2 Messungen siehst du hier deinen Weg.</span></div>`;
+  h += `<div class="tot-cmp"><div><span>LAUT EINTRÄGEN</span><b style="color:${balSum > 0 ? 'var(--red)' : 'var(--green)'}">${bal.length ? kgS(balSum / 7700) + ' kg' : '–'}</b></div><div><span>LAUT WAAGE</span><b style="color:${wDiff === null ? 'var(--muted)' : wDiff <= 0 ? 'var(--green)' : 'var(--red)'}">${wDiff === null ? '–' : sgn(wDiff) + kg1(Math.abs(wDiff)) + ' kg'}</b></div></div>`;
+  $('histTotal').innerHTML = h;
   $('histSummary').innerHTML = `
     <div class="stat"><span class="eyebrow">Ø KCAL</span><b>${cnt ? Math.round(sumK / (cnt + fillN)) : '–'}</b></div>
     <div class="stat"><span class="eyebrow">Ø EIWEISS</span><b>${cnt ? Math.round(sumP / (cnt + fillN)) + ' g' : '–'}</b></div>
