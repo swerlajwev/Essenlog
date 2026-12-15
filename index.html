@@ -216,6 +216,12 @@
   .wstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
   .wd{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;min-height:44px;}
   .wd:active .wb{transform:scale(.95);}
+  .streak{font-family:var(--font-m);font-size:10px;letter-spacing:.06em;color:var(--muted);} .streak:empty{display:none;} .streak b{color:var(--ink);}
+  .tpl-btn{background:none;border:1px solid var(--line);color:var(--muted);font-family:var(--font-m);font-size:9px;letter-spacing:.05em;padding:2px 6px;margin-left:6px;cursor:pointer;vertical-align:1px;}
+  .tpl-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--track);}
+  .tpl-row .name{font-weight:600;font-size:14px;} .tpl-row .info{font-family:var(--font-m);font-size:11px;color:var(--muted);}
+  .dlg-field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-family:var(--font-m);font-size:11px;color:var(--muted);}
+  .dlg-field input{padding:10px;border:1px solid var(--line);border-radius:0;font-size:16px;background:var(--card);color:var(--ink);font-family:inherit;}
   .wd.sel .wb{outline:2px solid var(--lime);outline-offset:1px;box-shadow:0 0 12px rgba(163,230,53,.75);}
   .wd.sel span{color:var(--ink);font-weight:700;}
   .date-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -359,6 +365,7 @@
     <div class="frame col" id="weekStripFrame">
       <span class="eyebrow">LETZTE 7 TAGE</span>
       <div class="wstrip" id="weekStrip"></div>
+      <div class="streak" id="streakTxt"></div>
     </div>
 
     <div class="frame ringcard2">
@@ -601,9 +608,10 @@
       <div class="note" id="backupInfo"></div>
       <div class="btn-group">
         <button class="btn btn-outline" style="flex:1;" onclick="exportData()">EXPORT</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="exportCSV()">TABELLE</button>
         <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('importFile').click()">IMPORT</button>
       </div>
-      <div class="note">Export erstellt eine JSON-Datei mit allen deinen Daten. Import ersetzt die aktuellen Daten durch das Backup.</div>
+      <div class="note">Export erstellt eine JSON-Datei mit allen deinen Daten. Import ersetzt die aktuellen Daten durch das Backup. Tabelle erstellt eine CSV-Datei mit allen Einträgen, die du in Excel öffnen kannst.</div>
       <input type="file" id="importFile" accept="application/json,.json" class="hidden" onchange="importData(this)">
     </div>
     <div class="note" style="padding-bottom:12px;">
@@ -647,7 +655,10 @@
       </div>
     </details>
     <input type="text" id="foodSearch" class="search-input" placeholder="Suche (z.B. Apfel, Saft)..." oninput="searchFood(this.value)" autocomplete="off">
-    <button class="btn btn-outline" style="width:100%; font-size:12px;" onclick="openManual(null)">+ EIGENES PRODUKT EINGEBEN</button>
+    <div class="btn-group" style="width:100%;">
+      <button class="btn btn-outline" style="flex:1;font-size:12px;" onclick="openQuickEntry()">+ SCHNELLEINTRAG</button>
+      <button class="btn btn-outline" style="flex:1;font-size:12px;" onclick="openManual(null)">+ EIGENES PRODUKT</button>
+    </div>
   </div>
   <div class="list" id="searchResults"></div>
 </div>
@@ -914,7 +925,7 @@ const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 const P = 'essenlog_';
-const DATA_KEYS = ['custom_foods', 'recipes', 'profile', 'weights', 'stepslog', 'activities', 'pieces', 'my_portions', 'daytargets'];
+const DATA_KEYS = ['custom_foods', 'templates', 'recipes', 'profile', 'weights', 'stepslog', 'activities', 'pieces', 'my_portions', 'daytargets'];
 const MEAL_RE = /^essenlog_meals_(\d{4}-\d{2}-\d{2})$/;
 const $m = id => document.getElementById(id);
 const escM = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1274,7 +1285,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const dstr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const num = s => { const v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; };
 function jget(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
-const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|recipes|profile|weights|stepslog|activities|pieces|my_portions|daytargets)$/;
+const SYNC_KEY_RE = /^essenlog_(meals_\d{4}-\d{2}-\d{2}|custom_foods|templates|recipes|profile|weights|stepslog|activities|pieces|my_portions|daytargets)$/;
 function markDirty(key) {
   if (!SYNC_KEY_RE.test(key)) return;
   try {
@@ -1300,6 +1311,15 @@ let today = dstr(new Date());
 $('todayDate').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'short' }).toUpperCase();
 
 /* ================= Dialog + Toast ================= */
+/* Dialog mit Eingabefeldern: fields = [{id, label, type, value, placeholder}], onOk bekommt {id: wert} */
+function inputDialog(title, note, fields, okText, onOk) {
+  showDialog(title, '', [{ text: 'Abbrechen' }, { text: okText, primary: true, action: () => {
+    const v = {}; fields.forEach(f => { const el = $('dlgf-' + f.id); v[f.id] = el ? el.value.trim() : ''; }); onOk(v);
+  } }]);
+  $('dialogMessage').innerHTML = (note ? `<div class="note" style="margin-bottom:10px;">${esc(note)}</div>` : '') + fields.map(f =>
+    `<label class="dlg-field"><span>${esc(f.label)}</span><input id="dlgf-${f.id}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="decimal" step="any" min="0"' : ''} value="${esc(f.value || '')}" placeholder="${esc(f.placeholder || '')}"></label>`).join('');
+  const first = $('dlgf-' + fields[0].id); if (first) setTimeout(() => first.focus(), 50);
+}
 function showDialog(title, msg, buttons) {
   const overlay = $('dialogOverlay');
   $('dialogTitle').textContent = title;
@@ -1417,6 +1437,7 @@ let lastGrams = jget('essenlog_lastgrams', {});
 let recentIds = jget('essenlog_recent', []);
 let barcodeHistory = jget('essenlog_barcode_history', []);
 let recipes = jget('essenlog_recipes', []);
+let templates = jget('essenlog_templates', []);
 let pieces = jget('essenlog_pieces', {});
 let myPortions = jget('essenlog_my_portions', {});
 let dayTargets = jget('essenlog_daytargets', {});
@@ -2191,8 +2212,30 @@ function renderViewBanner() {
   $('backToday').classList.toggle('hidden', !viewDay);
 }
 const WAVE_SVG = '<svg class="wave" viewBox="0 0 40 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3 Q5 0 10 3 T20 3 T30 3 T40 3 V6 H0Z"/></svg>';
+/* Serien: wie viele Tage in Folge im Kalorienziel (abgeschlossene Tage, ab gestern) und mit erreichtem Eiweißziel (heute zählt, sobald erreicht) */
+function streaks() {
+  const tg = ds => { const st = Number(stepsLog[ds]) || 0; return ds === today ? getTargets(todaySteps()) : getTargets(st > 0 ? st : null, ds); };
+  let kc = 0, pr = 0, kcOn = true, prOn = true;
+  for (let i = 0; i < 400 && (kcOn || prOn); i++) {
+    const ds = addD(today, -i), meals = mealsOf(ds);
+    if (i === 0) { if (meals.length && dayTotals(meals).prot >= tg(ds).prot) pr++; continue; }
+    if (!meals.length) break;
+    const t = dayTotals(meals), T = tg(ds);
+    if (kcOn) { if (t.kcal <= T.cal * 1.05) kc++; else kcOn = false; }
+    if (prOn) { if (t.prot >= T.prot) pr++; else prOn = false; }
+  }
+  return { kc, pr };
+}
+function renderStreaks() {
+  const el = $('streakTxt'); if (!el) return;
+  const { kc, pr } = streaks(), parts = [];
+  if (kc >= 2) parts.push(`<b>${kc}</b> TAGE IM ZIEL`);
+  if (pr >= 2) parts.push(`<b>${pr}</b> TAGE EIWEISS`);
+  el.innerHTML = parts.join(' · ');
+}
 function renderWeekStrip() {
   const el = $('weekStrip'); if (!el) return;
+  renderStreaks();
   const WD = ['SO', 'MO', 'DI', 'MI', 'DO', 'FR', 'SA'];
   const days = Array.from({ length: 7 }, (_, i) => addD(today, i - 6));
   const fresh = el.dataset.key !== days.join();
@@ -2260,7 +2303,7 @@ function renderMeals() {
     if (!items.length) return;
     let sk = 0, sp = 0;
     items.forEach(({ m }) => { const f = m.grams / 100; sk += (m.n.kcal || 0) * f; sp += (m.n.prot || 0) * f; });
-    html += `<div class="mealcard mc-${key}"><div class="mh"><span>${label}</span><b>${Math.round(sk)} kcal · ${Math.round(sp)} g P</b></div>`;
+    html += `<div class="mealcard mc-${key}"><div class="mh"><span>${label} <button class="tpl-btn" data-tpl="${key}" aria-label="${label} als Vorlage speichern">☆ VORLAGE</button></span><b>${Math.round(sk)} kcal · ${Math.round(sp)} g P</b></div>`;
     items.forEach(({ m, i }) => {
       const f = m.grams / 100;
       const time = m.ts ? new Date(m.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -2268,7 +2311,7 @@ function renderMeals() {
       html += `<div class="meal-item">
         <div class="txt" data-edit="${i}">
           <div class="name">${esc(m.name)}</div>
-          <div class="macros">${fmt(m.grams)} ${unitOf(m.name)}${portionTxt} · ${Math.round((m.n.kcal || 0) * f)} kcal · ${((m.n.prot || 0) * f).toFixed(1)} g P${time ? ' · ' + time : ''}</div>
+          <div class="macros">${m.quick ? 'Schätzung' : fmt(m.grams) + ' ' + unitOf(m.name) + portionTxt} · ${Math.round((m.n.kcal || 0) * f)} kcal · ${((m.n.prot || 0) * f).toFixed(1)} g P${time ? ' · ' + time : ''}</div>
         </div>
         <button class="more" data-more="${i}" aria-label="Alle Werte anzeigen">${openDetails.has(detailKey(m)) ? '▴' : '▾'}</button>
         <button data-del="${i}" aria-label="Eintrag löschen">&times;</button>
@@ -2282,6 +2325,7 @@ function renderMeals() {
 
 $('mealList').addEventListener('click', e => {
   if (justDragged) return;
+  const tb = e.target.closest('[data-tpl]'); if (tb) { saveTemplate(tb.dataset.tpl); return; }
   const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), mo = e.target.closest('[data-more]'), mv = e.target.closest('[data-move]');
   if (mv) {
     const m = todayMeals[+mv.dataset.move], to = mv.dataset.to; if (!m || (m.meal || 'snack') === to) return;
@@ -2622,6 +2666,58 @@ function openModal(date) {
 }
 function closeModal() { $('modal').classList.add('hidden'); pickMode = null; }
 
+/* Vorlagen: eine Mahlzeit (mehrere Einträge) unter einem Namen speichern und mit einem Tipp wieder eintragen */
+function saveTemplate(key) {
+  const items = todayMeals.filter(m => (m.meal || 'snack') === key);
+  if (!items.length) return;
+  inputDialog('Als Vorlage speichern', items.map(m => m.name).join(', '), [{ id: 'name', label: 'Name der Vorlage', value: 'Mein ' + MEAL_LABELS[key].charAt(0) + MEAL_LABELS[key].slice(1).toLowerCase() }], 'Speichern', v => {
+    const name = v.name || 'Vorlage';
+    templates.push({ id: 'tpl_' + Date.now(), name, items: items.map(m => ({ id: m.id, name: m.name, grams: m.grams, n: Object.assign({}, m.n), portion: m.portion || null, quick: m.quick || undefined })) });
+    jset('essenlog_templates', templates); showToast(`Vorlage „${name}“ gespeichert`);
+  });
+}
+const tplKcal = t => t.items.reduce((a, m) => a + (m.n.kcal || 0) * m.grams / 100, 0);
+const tplProt = t => t.items.reduce((a, m) => a + (m.n.prot || 0) * m.grams / 100, 0);
+function tplRow(t, i) {
+  return `<div class="tpl-row"><div style="min-width:0;flex:1;"><div class="name">${esc(t.name)}</div><div class="info">${t.items.length} ${t.items.length === 1 ? 'Teil' : 'Teile'} · ${Math.round(tplKcal(t))} kcal · ${Math.round(tplProt(t))} g P</div></div>
+    <button class="btn btn-outline btn-sm" data-tpldel="${i}" aria-label="Vorlage ${esc(t.name)} löschen" style="flex:none;min-width:44px;">×</button>
+    <button class="btn btn-sm" data-tpladd="${i}" aria-label="Vorlage ${esc(t.name)} eintragen" style="flex:none;min-width:44px;">+</button></div>`;
+}
+function addTemplate(i) {
+  const t = templates[i]; if (!t) return;
+  const meal = guessMeal(), now = Date.now();
+  const entries = t.items.map((m, k) => ({ ...m, n: Object.assign({}, m.n), meal, ts: now + k }));
+  if (addDate) {
+    const ds = addDate, arr = loadMeals(ds); arr.push(...entries); jset('essenlog_meals_' + ds, arr);
+    addDate = null; closeModal(); renderHistory(); showToast(`„${t.name}“ am ${shortDate(ds)} eingetragen`); return;
+  }
+  todayMeals.push(...entries); saveMeals(); closeModal(); refresh();
+  showToast(`„${t.name}“ eingetragen`, () => { todayMeals = todayMeals.filter(m => !entries.includes(m)); saveMeals(); refresh(); });
+}
+function deleteTemplate(i) {
+  const t = templates[i]; if (!t) return;
+  showDialog('Vorlage löschen', `„${t.name}“ wirklich löschen? Deine Einträge bleiben.`, [{ text: 'Abbrechen' }, { text: 'Löschen', primary: true, action: () => {
+    templates.splice(i, 1); jset('essenlog_templates', templates); searchFood($('foodSearch').value);
+  } }]);
+}
+/* Schnelleintrag: nur kcal (und optional Makros) schätzen, ohne Lebensmittel zu suchen */
+function openQuickEntry() {
+  inputDialog('Schnelleintrag', 'Für Restaurant oder wenn du es nicht genau weißt. Leere Felder zählen als 0.', [
+    { id: 'name', label: 'Was war es?', placeholder: 'z. B. Pizza im Restaurant' },
+    { id: 'kcal', label: 'Kalorien (kcal)', type: 'number', placeholder: 'z. B. 800' },
+    { id: 'prot', label: 'Eiweiß (g)', type: 'number' },
+    { id: 'fat', label: 'Fett (g)', type: 'number' },
+    { id: 'carb', label: 'Kohlenhydrate (g)', type: 'number' }
+  ], 'Eintragen', v => {
+    const num = x => Math.max(0, Number(String(x || '').replace(',', '.')) || 0);
+    const kcal = num(v.kcal);
+    if (!kcal) { showDialog('Hinweis', 'Bitte zumindest die Kalorien eintragen.', [{ text: 'OK', primary: true }]); return; }
+    const entry = { id: 'quick', quick: true, name: v.name || 'Schnelleintrag', grams: 100, n: { kcal, prot: num(v.prot), fat: num(v.fat), carb: num(v.carb) }, meal: guessMeal(), ts: Date.now() };
+    if (addDate) { const ds = addDate, arr = loadMeals(ds); arr.push(entry); jset('essenlog_meals_' + ds, arr); addDate = null; closeModal(); renderHistory(); showToast(`Am ${shortDate(ds)} eingetragen`); return; }
+    todayMeals.push(entry); saveMeals(); closeModal(); refresh();
+    showToast(`„${entry.name}“ eingetragen (${kcal} kcal)`, () => { const j = todayMeals.indexOf(entry); if (j >= 0) { todayMeals.splice(j, 1); saveMeals(); refresh(); } });
+  });
+}
 /* Favoriten: was du in den letzten 60 Tagen am öftesten gegessen hast (mind. 3×), mit deiner üblichen Menge.
    Antippen = Menge anpassen wie sonst, „+“ = sofort mit der üblichen Menge eintragen. */
 let favCache = null;
@@ -2750,6 +2846,7 @@ function searchFood(query) {
     lastResults = favFoods.concat(rec, scanned.filter(s => !rec.find(r => r.id === s.id)));
     favListCur = favs;
     const html = [];
+    if (templates.length && !pickMode) html.push('<div class="list-title">VORLAGEN</div>' + templates.map(tplRow).join(''));
     if (favs.length) html.push('<div class="list-title">FAVORITEN</div>' + favs.map(favRow).join(''));
     if (rec.length) html.push('<div class="list-title">ZULETZT GEGESSEN</div>' + rec.map((f, i) => foodRow(f, favs.length + i)).join(''));
     if (scanned.length) html.push('<div class="list-title">ZULETZT GESCANNT</div>' + scanned.map((s, i) => foodRow(s, favs.length + rec.length + i)).join(''));
@@ -2830,6 +2927,8 @@ function searchFood(query) {
 }
 
 $('searchResults').addEventListener('click', e => {
+  const ta = e.target.closest('[data-tpladd]'); if (ta) { addTemplate(+ta.dataset.tpladd); return; }
+  const td = e.target.closest('[data-tpldel]'); if (td) { deleteTemplate(+td.dataset.tpldel); return; }
   const fb = e.target.closest('[data-fav]');
   if (fb) { const fv = favListCur[+fb.dataset.fav]; if (fv) favAdd(fv); return; }
   const it = e.target.closest('.food-item');
@@ -3666,7 +3765,7 @@ function toggleDayEdit(ds) {
       const f = m.grams / 100;
       const time = m.ts ? new Date(m.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
       return `<div class="meal-item">
-        <div class="txt" onclick="event.stopPropagation();"><div class="name">${esc(m.name)}</div><div class="macros">${fmt(m.grams)} ${unitOf(m.name)} · ${Math.round((m.n.kcal || 0) * f)} kcal${time ? ' · ' + time : ''}</div></div>
+        <div class="txt" onclick="event.stopPropagation();"><div class="name">${esc(m.name)}</div><div class="macros">${m.quick ? 'Schätzung' : fmt(m.grams) + ' ' + unitOf(m.name)} · ${Math.round((m.n.kcal || 0) * f)} kcal${time ? ' · ' + time : ''}</div></div>
         <button onclick="event.stopPropagation(); deleteMealFromDay('${ds}', ${i})" aria-label="Löschen">&times;</button>
       </div>`;
     }).join('');
@@ -3873,10 +3972,37 @@ function renderBackupInfo() {
   el.textContent = (days.length ? `${days.length} Tage mit Einträgen (${bkFmtD(days[0])} bis ${bkFmtD(days[days.length - 1])}), ${meals} Mahlzeiten` : 'Noch keine Mahlzeiten')
     + `, ${prod} eigene Produkte, ${rec} Rezepte. Speicher: ca. ${Math.max(1, Math.round(bytes / 1024))} KB von ca. 5000 KB.`;
 }
-const BK_MAP = { customFoods: 'essenlog_custom_foods', recipes: 'essenlog_recipes', pieces: 'essenlog_pieces', myPortions: 'essenlog_my_portions', dayTargets: 'essenlog_daytargets', profile: 'essenlog_profile', diet: 'essenlog_diet',
+const BK_MAP = { customFoods: 'essenlog_custom_foods', templates: 'essenlog_templates', recipes: 'essenlog_recipes', pieces: 'essenlog_pieces', myPortions: 'essenlog_my_portions', dayTargets: 'essenlog_daytargets', profile: 'essenlog_profile', diet: 'essenlog_diet',
   weights: 'essenlog_weights', stepsLog: 'essenlog_stepslog', activities: 'essenlog_activities', steps: 'essenlog_steps', lastGrams: 'essenlog_lastgrams',
   recent: 'essenlog_recent', barcodeHistory: 'essenlog_barcode_history', theme: 'essenlog_theme' };
 const bkCount = (meals) => { let d = 0, m = 0; Object.values(meals).forEach(a => { if (Array.isArray(a) && a.length) { d++; m += a.length; } }); return { d, m }; };
+/* CSV für Excel: eine Zeile pro Eintrag, Semikolon, Komma als Dezimalzeichen, mit BOM damit Umlaute passen */
+function exportCSV() {
+  const nr = v => (Math.round((v || 0) * 10) / 10).toString().replace('.', ',');
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const rows = [['Datum', 'Mahlzeit', 'Lebensmittel', 'Menge', 'Einheit', 'kcal', 'Eiweiß g', 'Fett g', 'Kohlenhydrate g', 'Ballaststoffe g', 'Zucker g', 'Salz g', 'Tagesziel kcal'].map(q).join(';')];
+  bkDays().sort().forEach(ds => {
+    const meals = mealsOf(ds); if (!meals.length) return;
+    const st = Number(stepsLog[ds]) || 0, T = getTargets(st > 0 ? st : null, ds);
+    meals.forEach(m => {
+      const f = m.grams / 100, n = m.n || {};
+      rows.push([q(ds.split('-').reverse().join('.')), q(MEAL_LABELS[m.meal || 'snack'] || ''), q(m.name), m.quick ? '' : nr(m.grams), q(m.quick ? 'Schätzung' : unitOf(m.name)),
+        nr(n.kcal * f), nr(n.prot * f), nr(n.fat * f), nr(n.carb * f), nr((n.fib || n.fiber) * f), nr(n.sugar * f), nr(n.salt * f), T.cal].join(';'));
+    });
+  });
+  const data = '\ufeff' + rows.join('\r\n'), name = `essenlog-tabelle-${today}.csv`;
+  const cap = window.Capacitor;
+  if (cap && cap.isNativePlatform && cap.isNativePlatform()) {
+    cap.nativePromise('FileSaver', 'save', { name, data, mime: 'text/csv' })
+      .then(() => showToast('IN DOWNLOADS GESPEICHERT'))
+      .catch(e => showDialog('Tabelle', 'Speichern hat nicht geklappt' + (e && e.message ? ' (' + e.message + ')' : '') + '.', [{ text: 'OK', primary: true }]));
+    return;
+  }
+  const blob = new Blob([data], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast(`TABELLE EXPORTIERT (${rows.length - 1} EINTRÄGE)`);
+}
 function exportData() {
   const obj = { app: 'essenlog', appVersion: 2, exportedAt: new Date().toISOString(), meals: {} };
   bkDays().forEach(d => obj.meals[d] = jget('essenlog_meals_' + d, []));
