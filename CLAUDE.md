@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v58`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v59`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -19,7 +19,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 
 ## Berechnung
 - Nährstoffmodell: `MACRO_KEYS`, `NUT` (Vitamine/Mineralstoffe mit D-A-CH-Referenz m/w/all, Obergrenze `ul`), `EXTENDED`; `refValue`, `microState(totals, scale)`, `dayTotals`, `getTargets(steps)`.
-- Gewichtsziel: Defizit = kg·7700/Tage, Untergrenze = Grundumsatz. Zonen: grün ≤0,5 %KG/Woche, orange ≤1 %, rot darüber, grau unmöglich.
+- Gewichtsziel: Defizit = kg·7700/Tage, keine Untergrenze mehr (v59, nur nicht unter 0 kcal; „nicht möglich" = unter 0 kcal, Warnung wenn Ziel < Grundumsatz). Planer zeigt die automatische Anpassung (±kcal) an. Zonen: grün ≤0,5 %KG/Woche, orange ≤1 %, rot darüber, grau unmöglich.
 - Schritte: Profil-Option „Schritte tracken" (Standard aus); wenn an, zählt ein Tag ohne Eintrag 0 Schritte.
 - Wochenansicht: Übersicht Tag|Woche (Mo–heute, Limit = Tagesziel × 7 fix, Referenzen × Anzahl Tage), Verlauf Tag|Woche mit Rückblick (Ø/Tag, Top 5 kcal/Protein, bester/schlechtester Tag, Protein-Tage, Lücken, Wochen-Navigation).
 

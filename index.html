@@ -1642,9 +1642,9 @@ function getTargetsRaw(stepCount, ds, noAdapt) {
   const okDir = G.dir < 0 ? (tw > 0 && w > tw) : G.dir > 0 ? (tw > 0 && tw > w) : false;
   if (Number(profile.calOv) > 0) cal = Number(profile.calOv);
   else if (okDir && days > 0) {
-    const diff = Math.abs(w - tw), needed = Math.round(diff * 7700 / days), floor = Math.round(bmr);
+    const diff = Math.abs(w - tw), needed = Math.round(diff * 7700 / days), floor = 0;
     if (G.dir < 0) {
-      cal = Math.max(floor, base - needed);
+      cal = Math.max(floor, base - needed); /* keine Untergrenze mehr, nur nicht unter 0 */
       const deficit = base - cal;
       plan = { dir: -1, days, needed, deficit, capped: base - needed < floor, kgWeek: deficit * 7 / 7700, pctBw: deficit * 7 / 7700 / w * 100, floor };
     } else {
@@ -1667,7 +1667,7 @@ function plannerGeo(T) {
   const G = goalCfg(), w = curWeight(), tw = Number(profile.targetWeight) || 0;
   if (!G.dir || !(tw > 0) || (G.dir < 0 ? !(w > tw) : !(tw > w))) return null;
   const diff = Math.abs(w - tw), dpw = p => Math.ceil(diff * 7 / (p / 100 * w));
-  const b1 = G.dir < 0 ? Math.max(7, Math.ceil(diff * 7700 / Math.max(1, T.tdee - Math.round(T.bmr)))) : 7;
+  const b1 = G.dir < 0 ? Math.max(7, Math.ceil(diff * 7700 / Math.max(1, T.tdee))) : 7;
   const b2 = Math.max(b1, dpw(G.zones[0])), b3 = Math.max(b2, dpw(G.zones[1]));
   const dMin = 7, dMax = Math.min(1095, Math.max(dpw(G.slow), b3 + 30, 60));
   return { diff, dMin, dMax, b1, b2, b3 };
@@ -1715,6 +1715,8 @@ function renderPlanner(T) {
   $('planInfo').innerHTML = p
     ? `${d} Tage (ca. ${Math.round(d / 7)} Wochen): <b>${T.cal} kcal pro Tag</b>, ${Math.abs(Math.round(p.deficit))} kcal ${p.dir < 0 ? 'Defizit' : 'Überschuss'}, ca. ${p.kgWeek.toFixed(2).replace('.', ',')} kg pro Woche.`
     : '';
+  const ak = (profile.autoAdapt !== false && ADAPT.ok) ? Math.round(ADAPT.kcal) : 0;
+  if (p && Math.abs(ak) >= 50) $('planInfo').innerHTML += `<br>Automatische Anpassung: <b>${ak > 0 ? '+' : '−'}${Math.abs(ak)} kcal</b> am Gesamtbedarf, weil du laut Waage ${ak < 0 ? 'weniger' : 'mehr'} abnimmst als laut Einträgen. Oft fehlen Einträge (Öl, Getränke, Snacks).`;
 }
 let twPrev = null;
 function twSlide(commit) {
@@ -1759,13 +1761,14 @@ function goalWarning(T) {
   let out = [];
   if (p.capped) {
     const d = addDays(Math.ceil(Math.abs(curWeight() - Number(profile.targetWeight)) * 7700 / Math.max(1, T.tdee - p.floor)));
-    out.push(`Zieldatum nicht machbar: Das Kalorienziel bleibt auf Höhe des Grundumsatzes (${p.floor} kcal), darunter geht die App nicht. Realistisch ca. ${fmtDateLong(d)}.`);
+    out.push(`Zieldatum nicht machbar: Dafür müsstest du weniger als 0 kcal essen. Realistisch frühestens ca. ${fmtDateLong(d)}.`);
   }
   if (p.dir < 0) {
     if (p.pctBw > G.zones[0]) out.push(goalKey() === 'definieren'
       ? `Zu schnell zum Definieren (ca. ${kw} kg pro Woche): Du verlierst wahrscheinlich Muskeln. Langsamer werden, damit die Muskeln bleiben.`
       : `Achtung, sehr aggressiv (ca. ${kw} kg pro Woche): Muskelverlust, Hunger und Müdigkeit sind wahrscheinlich. Eiweiß hoch halten und weiter trainieren.`);
     else if (p.pctBw > G.zones[1]) out.push(`Schnelles Tempo (ca. ${kw} kg pro Woche): Das geht, aber Muskelverlust und Müdigkeit werden wahrscheinlicher.`);
+    if (T.cal < T.bmr) out.push(`Unter deinem Grundumsatz (${Math.round(T.bmr)} kcal): Auf Dauer schwer, genug Eiweiß und Nährstoffe zu bekommen.`);
     if (out.length && young) out.push('Im Wachstum ist ein großes Defizit besonders heikel.');
   } else {
     if (p.pctBw > G.zones[0]) out.push(`Sehr schnell (ca. ${kw} kg pro Woche): Ein großer Teil davon wird Fett, nicht Muskeln.`);
