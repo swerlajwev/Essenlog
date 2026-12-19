@@ -5,7 +5,7 @@
 - **Vor jeder Änderung (Code schreiben) erst nachfragen** und auf „go" warten.
 - Bei Unklarheit **nachfragen statt raten**.
 - GitHub ist verknüpft: Claude pusht nach Freigabe selbst auf main (GitHub Pages).
-- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v59`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
+- Bei jedem Release: `CACHE` in `sw.js` hochzählen (aktuell `essenlog-v60`), Syntaxcheck, mit Playwright (file://, Netz blockiert) testen, dann pushen. Nutzer muss die App danach zweimal öffnen.
 
 ## Was ist das
 Kostenlose Essens-/Kalorien-PWA für Österreich. Hosting: GitHub Pages (https://swerlajwev.github.io/Essenlog/), Repo public.
@@ -27,7 +27,7 @@ Sync: Firebase Auth (Google + E-Mail) + Firestore unter `users/{uid}` (Regel `re
 - Aktivitäten (Vorlagen + Dauer, kcal geschätzt, Schalter „zählt zum Limit"), jeder vergangene Tag behält sein damaliges Kalorienziel (`dayTargets`).
 - Leere vergangene Tage ab dem ersten Eintrag zählen überall (Übersicht Woche, Verlauf Woche/gesamt, Bilanz) mit dem Median der letzten 28 eingetragenen Tage (`fillBase`/`isFillDay`, zwischengespeichert über `mealsRev`). Bester/schlechtester Tag und Protein-Tage nur echte Tage. Training zählt im Wochenziel nur an vergangenen Tagen.
 - Kalorien-Bilanz im Verlauf (Woche und gesamt): Summe kcal über/unter Tagesziel, nur abgeschlossene Tage, in kg (7700 kcal/kg).
-- Gewichtsziel- und Zieldatum-Regler fragen vor dem Speichern nach.
+- Gewichtsziel-/Zieldatum-Regler (v60): gesperrt, bis man „✎ BEARBEITEN" drückt (`planEdit` = Stand davor), dann ◀ ▶ (0,5 kg bzw. 1 Tag, `twStep`/`tdStep`), „FERTIG" speichert, „ABBRECHEN" setzt zurück; „ZIEL LÖSCHEN" nur im Bearbeiten-Modus.
 - Bilanz-Diagramm (`balanceChart`): Balken pro Tag rot/grün, aufgefüllte Tage blass; gesamt nur letzte 30 Tage.
 - Gewichtsgrafik: Zeitachse nach Datum, Trend = geglätteter Schnitt (Halbwertszeit 5 Tage), grün gestrichelte Linie vom Trend zum Zielgewicht/Zieldatum.
 - Einträge vs. Waage (`renderScaleCheck`, Verlauf): erwartete kg/Woche laut Einträgen vs. Gewichtstrend, Lücke in kcal/Tag; nutzt `computeAdapt` (ADAPT.intake/model/real/kgWeek).

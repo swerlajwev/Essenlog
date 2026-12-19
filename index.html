@@ -54,6 +54,12 @@
   input.rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 0 0 1px var(--ink);cursor:pointer;}
   input.rng::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 0 0 1px var(--ink);cursor:pointer;}
   .plan-val{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--font-m);font-size:11px;letter-spacing:.1em;color:var(--muted);}
+  .plan-edit{display:flex;justify-content:flex-end;gap:8px;margin:4px 0 6px;}
+  .pv-ctl{display:flex;align-items:center;gap:6px;}
+  .pv-arr{display:none;width:34px;height:34px;border:1px solid var(--ink);background:var(--card);color:var(--ink);font-size:13px;padding:0;cursor:pointer;line-height:1;}
+  #plannerBody.editing .pv-arr{display:inline-block;}
+  input.rng:disabled{opacity:.45;}
+  input.rng:disabled::-webkit-slider-thumb{cursor:default;}
   .plan-val b{font-family:var(--font-d);font-size:22px;color:var(--ink);letter-spacing:0;}
   .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--muted);}
   .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;}
@@ -534,10 +540,11 @@
       <div id="goalPlanner" class="hidden">
         <div id="plannerMsg" class="note hidden"></div>
         <div id="plannerBody">
-          <div class="plan-val"><span>ZIELGEWICHT</span><b id="twVal">–</b></div>
-          <input type="range" class="rng" id="twSlider" step="1" oninput="twSlide(false)" onchange="twSlide(true)">
+          <div class="plan-edit"><button class="btn btn-outline btn-sm hidden" id="planCancel" onclick="planEditEnd(false)">ABBRECHEN</button><button class="btn btn-outline btn-sm" id="planEditBtn" onclick="planEditToggle()">✎ BEARBEITEN</button></div>
+          <div class="plan-val"><span>ZIELGEWICHT</span><span class="pv-ctl"><button class="pv-arr" onclick="twStep(-1)" aria-label="0,5 kg weniger">◀</button><b id="twVal">–</b><button class="pv-arr" onclick="twStep(1)" aria-label="0,5 kg mehr">▶</button></span></div>
+          <input type="range" class="rng" id="twSlider" step="0.5" oninput="twSlide(false)" onchange="twSlide(true)">
           <div id="dateBlock" class="hidden">
-            <div class="plan-val"><span>ZIELDATUM</span><b id="tdVal">–</b></div>
+            <div class="plan-val"><span>ZIELDATUM</span><span class="pv-ctl"><button class="pv-arr" onclick="tdStep(-1)" aria-label="1 Tag früher">◀</button><b id="tdVal">–</b><button class="pv-arr" onclick="tdStep(1)" aria-label="1 Tag später">▶</button></span></div>
             <input type="range" class="rng" id="tdSlider" step="1" oninput="tdSlide(false)" onchange="tdSlide(true)">
             <div class="legend" id="planLegend"></div>
             <div class="note" id="planInfo" style="margin-top:6px;"></div>
@@ -1688,15 +1695,20 @@ function renderPlanner(T) {
     msg.classList.remove('hidden'); body.classList.add('hidden'); return;
   }
   msg.classList.add('hidden'); body.classList.remove('hidden');
+  body.classList.toggle('editing', !!planEdit);
+  $('twSlider').disabled = $('tdSlider').disabled = !planEdit;
+  $('planEditBtn').textContent = planEdit ? 'FERTIG' : '✎ BEARBEITEN';
+  $('planEditBtn').classList.toggle('btn-primary', !!planEdit);
+  $('planCancel').classList.toggle('hidden', !planEdit);
   const tws = $('twSlider');
   let tw = Number(profile.targetWeight) || 0;
   const twOk = tw > 0 && (G.dir < 0 ? tw < w : tw > w);
   if (tws.min != minW) tws.min = minW;
   if (tws.max != maxW) tws.max = maxW;
-  const tv = twOk ? Math.min(maxW, Math.max(minW, Math.round(tw))) : (G.dir < 0 ? maxW : minW);
+  const tv = twOk ? Math.min(maxW, Math.max(minW, Math.round(tw * 2) / 2)) : (G.dir < 0 ? maxW : minW);
   if (Number(tws.value) !== tv) tws.value = tv;
   $('twVal').textContent = twOk ? String(tw).replace('.', ',') + ' kg' : (tw > 0 ? 'neu ziehen' : 'ziehen');
-  $('planClear').classList.toggle('hidden', !(tw > 0));
+  $('planClear').classList.toggle('hidden', !(tw > 0) || !planEdit);
   const g = twOk ? plannerGeo(T) : null, db = $('dateBlock');
   if (!g) { db.classList.add('hidden'); return; }
   db.classList.remove('hidden');
@@ -1718,38 +1730,36 @@ function renderPlanner(T) {
   const ak = (profile.autoAdapt !== false && ADAPT.ok) ? Math.round(ADAPT.kcal) : 0;
   if (p && Math.abs(ak) >= 50) $('planInfo').innerHTML += `<br>Automatische Anpassung: <b>${ak > 0 ? '+' : '−'}${Math.abs(ak)} kcal</b> am Gesamtbedarf, weil du laut Waage ${ak < 0 ? 'weniger' : 'mehr'} abnimmst als laut Einträgen. Oft fehlen Einträge (Öl, Getränke, Snacks).`;
 }
-let twPrev = null;
-function twSlide(commit) {
-  if (!twPrev) twPrev = { w: profile.targetWeight, d: profile.targetDate };
-  profile.targetWeight = Number($('twSlider').value);
+/* Bearbeiten-Modus: Regler nur nach "BEARBEITEN" verstellbar, "FERTIG" speichert, "ABBRECHEN" setzt zurück */
+var planEdit = null;
+function planEditToggle() { if (planEdit) planEditEnd(true); else { planEdit = { w: profile.targetWeight, d: profile.targetDate }; calcAll(); } }
+function planEditEnd(save) {
+  const prev = planEdit; planEdit = null;
+  if (!save && prev) { profile.targetWeight = prev.w; profile.targetDate = prev.d; }
+  if (save) commitPlan(); else refresh();
+}
+function twApply(v) {
+  profile.targetWeight = v;
   const T = getTargets(todaySteps()), g = plannerGeo(T);
   if (g) {
     let d = profile.targetDate ? daysUntil(profile.targetDate) : 0;
     if (!(d >= g.dMin && d <= g.dMax)) profile.targetDate = addDays(Math.min(g.dMax, Math.max(g.dMin, g.b3)));
   }
   calcAll();
-  if (!commit) return;
-  const prev = twPrev; twPrev = null;
-  if (Number(prev.w) === profile.targetWeight) { commitPlan(); return; }
-  showDialog('Ziel speichern?', `Neues Zielgewicht: ${String(profile.targetWeight).replace('.', ',')} kg`, [
-    { text: 'Abbrechen', action: () => { profile.targetWeight = prev.w; profile.targetDate = prev.d; refresh(); } },
-    { text: 'Speichern', primary: true, action: commitPlan }
-  ]);
 }
-let tdPrev;
-function tdSlide(commit) {
-  if (tdPrev === undefined) tdPrev = profile.targetDate;
-  profile.targetDate = addDays(Number($('tdSlider').value));
-  calcAll();
-  if (!commit) return;
-  const prev = tdPrev; tdPrev = undefined;
-  if (prev === profile.targetDate) { commitPlan(); return; }
-  showDialog('Ziel speichern?', `Neues Zieldatum: ${fmtDateLong(profile.targetDate)}`, [
-    { text: 'Abbrechen', action: () => { profile.targetDate = prev; refresh(); } },
-    { text: 'Speichern', primary: true, action: commitPlan }
-  ]);
+function twSlide() { if (planEdit) twApply(Number($('twSlider').value)); }
+function twStep(dir) {
+  if (!planEdit) return;
+  const sl = $('twSlider'), min = Number(sl.min), max = Number(sl.max);
+  twApply(Math.min(max, Math.max(min, Number(sl.value) + dir * 0.5)));
 }
-function clearPlan() { profile.targetWeight = null; profile.targetDate = null; commitPlan(); }
+function tdSlide() { if (planEdit) { profile.targetDate = addDays(Number($('tdSlider').value)); calcAll(); } }
+function tdStep(dir) {
+  if (!planEdit) return;
+  const sl = $('tdSlider'), v = Math.min(Number(sl.max), Math.max(Number(sl.min), Number(sl.value) + dir));
+  profile.targetDate = addDays(v); calcAll();
+}
+function clearPlan() { planEdit = null; profile.targetWeight = null; profile.targetDate = null; commitPlan(); }
 function commitPlan() { jset('essenlog_profile', profile); refresh(); }
 function daysUntil(ds) { return Math.round((Date.parse(ds + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5); }
 function fmtDateLong(ds) { return ds.slice(8) + '.' + ds.slice(5, 7) + '.' + ds.slice(0, 4); }
